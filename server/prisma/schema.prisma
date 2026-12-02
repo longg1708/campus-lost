@@ -1,0 +1,21 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Post {
+  id          Int      @id @default(autoincrement())
+  title       String
+  type        String   // "lost" | "found"
+  category    String
+  location    String
+  description String   @default("")
+  contactInfo String   @default("")
+  status      String   @default("open") // "open" | "resolved"
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

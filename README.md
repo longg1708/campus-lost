@@ -1,0 +1,70 @@
+# CampusLost – Campus Lost & Found Board
+
+A full-stack web application built by **Team 5** for Course 4 (*The Modern AI Software Developer*). Students can report, browse, edit, and delete lost-and-found items on campus.
+
+## Team
+| Name | Student ID | Starting role |
+|------|-----------|---------------|
+| Nguyễn Lê Tiểu Long | DE191106 | Product/Spec owner |
+| Trần Hồng Quân | DE180166 | Tech lead |
+| Lê Văn Minh Nhật | DE180876 | QA/Test lead |
+| Tống Viết Huy | DE180940 | Security & DevOps lead |
+| Nguyễn Hoàng Quân | DE180552 | Reviewer |
+
+## Tech Stack
+- **Frontend:** React 19 + Vite + TypeScript (`client/`)
+- **Backend:** Node.js + Express + TypeScript (`server/`)
+- **Database:** Prisma ORM + SQLite locally (`server/prisma/schema.prisma`)
+- **Validation:** Zod
+
+## Prerequisites
+- Node.js **v22+** (LTS) and npm
+- Git
+
+## Setup & Run Locally
+
+1. **Clone the repository**
+   ```bash
+   git clone <your-repo-url>
+   cd campus-lost
+   ```
+
+2. **Install dependencies (all workspaces)**
+   ```bash
+   npm install
+   ```
+
+3. **Create the local environment file**
+   Copy `.env.example` to `server/.env` (or create `server/.env` with):
+   ```env
+   PORT=3000
+   DATABASE_URL="file:./dev.db"
+   ```
+
+4. **Initialize the SQLite database**
+   ```bash
+   cd server
+   npx prisma migrate dev --name init
+   cd ..
+   ```
+
+5. **Start both backend and frontend**
+   ```bash
+   npm run dev
+   ```
+   - Frontend: `http://localhost:5173`
+   - Backend API: `http://localhost:3000/api/posts`
+
+## API Endpoints (US-01)
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/api/posts` | List all posts (newest first) |
+| `GET` | `/api/posts/:id` | Get one post by ID |
+| `POST` | `/api/posts` | Create a new post (Zod validated) |
+| `PUT` | `/api/posts/:id` | Update a post by ID |
+| `DELETE` | `/api/posts/:id` | Delete a post by ID |
+
+## Project Docs
+- [Problem Statement](docs/problem-statement.md)
+- [Product Requirements Document (PRD)](docs/PRD.md)
+- [Agent Context (CLAUDE.md)](CLAUDE.md)
