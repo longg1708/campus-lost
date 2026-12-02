@@ -1,0 +1,228 @@
+import { FormEvent, useEffect, useState } from "react";
+import { createPost, deletePost, fetchPosts, updatePost } from "./api";
+import { Post, PostInput, PostType } from "./types";
+
+const EMPTY_FORM: PostInput = {
+  title: "",
+  type: "lost",
+  category: "ID Card",
+  location: "",
+  description: "",
+  contactInfo: ""
+};
+
+export default function App() {
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [form, setForm] = useState<PostInput>(EMPTY_FORM);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  async function load() {
+    try {
+      setLoading(true);
+      const data = await fetchPosts();
+      setPosts(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load posts");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void load();
+  }, []);
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    try {
+      if (editingId !== null) {
+        const updated = await updatePost(editingId, form);
+        setPosts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+        setEditingId(null);
+      } else {
+        const created = await createPost(form);
+        setPosts((prev) => [created, ...prev]);
+      }
+      setForm(EMPTY_FORM);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong");
+    }
+  }
+
+  function startEdit(post: Post) {
+    setEditingId(post.id);
+    setForm({
+      title: post.title,
+      type: post.type,
+      category: post.category,
+      location: post.location,
+      description: post.description,
+      contactInfo: post.contactInfo
+    });
+    setError(null);
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setForm(EMPTY_FORM);
+    setError(null);
+  }
+
+  async function handleDelete(id: number) {
+    if (!window.confirm("Delete this post?")) return;
+    setError(null);
+    try {
+      await deletePost(id);
+      setPosts((prev) => prev.filter((p) => p.id !== id));
+      if (editingId === id) cancelEdit();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete post");
+    }
+  }
+
+  return (
+    <div className="container">
+      <header className="header">
+        <h1>CampusLost</h1>
+        <p className="subtitle">Campus Lost &amp; Found Board (US-01 CRUD)</p>
+      </header>
+
+      <section className="card">
+        <h2>{editingId !== null ? `Edit Post #${editingId}` : "Create New Post"}</h2>
+        {error && (
+          <p className="error-msg" role="alert">
+            {error}
+          </p>
+        )}
+
+        <form className="post-form" onSubmit={handleSubmit} noValidate>
+          <div className="row">
+            <label>
+              Title *
+              <input
+                type="text"
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                placeholder="e.g. Thẻ sinh viên DE191106"
+              />
+            </label>
+
+            <label>
+              Type *
+              <select
+                value={form.type}
+                onChange={(e) => setForm({ ...form, type: e.target.value as PostType })}
+              >
+                <option value="lost">Lost (Mất đồ)</option>
+                <option value="found">Found (Nhặt được)</option>
+              </select>
+            </label>
+          </div>
+
+          <div className="row">
+            <label>
+              Category *
+              <input
+                type="text"
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value })}
+                placeholder="ID Card, Keys, Electronics..."
+              />
+            </label>
+
+            <label>
+              Location *
+              <input
+                type="text"
+                value={form.location}
+                onChange={(e) => setForm({ ...form, location: e.target.value })}
+                placeholder="e.g. Thư viện tầng 2"
+              />
+            </label>
+          </div>
+
+          <div className="row">
+            <label>
+              Description
+              <input
+                type="text"
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+                placeholder="Color, brand, extra details..."
+              />
+            </label>
+
+            <label>
+              Contact Info
+              <input
+                type="text"
+                value={form.contactInfo}
+                onChange={(e) => setForm({ ...form, contactInfo: e.target.value })}
+                placeholder="Email or Zalo"
+              />
+            </label>
+          </div>
+
+          <div className="actions">
+            <button type="submit" className="btn-primary">
+              {editingId !== null ? "Save Changes" : "Create Post"}
+            </button>
+            {editingId !== null && (
+              <button type="button" className="btn-secondary" onClick={cancelEdit}>
+                Cancel
+              </button>
+            )}
+          </div>
+        </form>
+      </section>
+
+      <section className="list-section">
+        <h2>Recent Posts ({posts.length})</h2>
+        {loading ? (
+          <p className="muted">Loading posts...</p>
+        ) : posts.length === 0 ? (
+          <p className="muted">No posts yet. Create the first one above!</p>
+        ) : (
+          <div className="post-grid">
+            {posts.map((post) => (
+              <article className="post-card" key={post.id}>
+                <div className="post-top">
+                  <span className={`badge ${post.type}`}>{post.type.toUpperCase()}</span>
+                  <span className="category">{post.category}</span>
+                </div>
+                <h3>{post.title}</h3>
+                <p className="meta">
+                  <strong>Location:</strong> {post.location}
+                </p>
+                {post.description && <p className="desc">{post.description}</p>}
+                {post.contactInfo && (
+                  <p className="meta">
+                    <strong>Contact:</strong> {post.contactInfo}
+                  </p>
+                )}
+                <div className="post-footer">
+                  <span className="date">{new Date(post.createdAt).toLocaleString()}</span>
+                  <div className="card-btns">
+                    <button type="button" onClick={() => startEdit(post)}>
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-danger"
+                      onClick={() => handleDelete(post.id)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
