@@ -1,6 +1,8 @@
 # CampusLost – Campus Lost & Found Board
 
-A full-stack web application built by **Team 5** for Course 4 (*The Modern AI Software Developer*). Students can report, browse, edit, and delete lost-and-found items on campus.
+A full-stack web application built by **Team 10 (Nhóm 10)** for Course 4 (*The Modern AI Software Developer*). Students can report, browse, edit, and delete lost-and-found items on campus.
+
+- **GitHub Repository:** https://github.com/longg1708/campus-lost
 
 ## Team
 | Name | Student ID | Starting role |
@@ -25,7 +27,7 @@ A full-stack web application built by **Team 5** for Course 4 (*The Modern AI So
 
 1. **Clone the repository**
    ```bash
-   git clone <your-repo-url>
+   git clone https://github.com/longg1708/campus-lost.git
    cd campus-lost
    ```
 

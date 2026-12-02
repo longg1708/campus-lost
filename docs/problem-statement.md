@@ -1,6 +1,7 @@
-# Problem Statement – Team 5 (CampusLost)
+# Problem Statement – Team 10 (CampusLost)
 
 > One page maximum. Due end of Session 1 (M0). Commit as `docs/problem-statement.md`.
+> GitHub Repository: https://github.com/longg1708/campus-lost
 
 ## Team
 | Name | Student ID | Starting role |
