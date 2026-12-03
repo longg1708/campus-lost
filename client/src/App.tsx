@@ -1,6 +1,6 @@
-import { FormEvent, useEffect, useState } from "react";
-import { createPost, deletePost, fetchPosts, updatePost } from "./api";
-import { Post, PostInput, PostType } from "./types";
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import { createPost, deletePost, fetchPosts, PostFilters, updatePost } from "./api";
+import { Post, PostInput, PostStatus, PostType } from "./types";
 
 const EMPTY_FORM: PostInput = {
   title: "",
@@ -15,24 +15,25 @@ export default function App() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [form, setForm] = useState<PostInput>(EMPTY_FORM);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [filters, setFilters] = useState<PostFilters>({ q: "", type: "", status: "" });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  async function load() {
+  const load = useCallback(async (activeFilters: PostFilters) => {
     try {
       setLoading(true);
-      const data = await fetchPosts();
+      const data = await fetchPosts(activeFilters);
       setPosts(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load posts");
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
-    void load();
-  }, []);
+    void load(filters);
+  }, [filters, load]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -180,7 +181,49 @@ export default function App() {
       </section>
 
       <section className="list-section">
-        <h2>Recent Posts ({posts.length})</h2>
+        <div className="list-header">
+          <h2>Recent Posts ({posts.length})</h2>
+          <div className="filter-bar">
+            <input
+              type="search"
+              aria-label="Search posts"
+              placeholder="Search title, location, category..."
+              value={filters.q ?? ""}
+              onChange={(e) => setFilters((prev) => ({ ...prev, q: e.target.value }))}
+            />
+            <select
+              aria-label="Filter by type"
+              value={filters.type ?? ""}
+              onChange={(e) =>
+                setFilters((prev) => ({ ...prev, type: e.target.value as PostType | "" }))
+              }
+            >
+              <option value="">All types</option>
+              <option value="lost">Lost</option>
+              <option value="found">Found</option>
+            </select>
+            <select
+              aria-label="Filter by status"
+              value={filters.status ?? ""}
+              onChange={(e) =>
+                setFilters((prev) => ({ ...prev, status: e.target.value as PostStatus | "" }))
+              }
+            >
+              <option value="">All statuses</option>
+              <option value="open">Open</option>
+              <option value="resolved">Resolved</option>
+            </select>
+            {(filters.q || filters.type || filters.status) && (
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setFilters({ q: "", type: "", status: "" })}
+              >
+                Clear
+              </button>
+            )}
+          </div>
+        </div>
         {loading ? (
           <p className="muted">Loading posts...</p>
         ) : posts.length === 0 ? (
