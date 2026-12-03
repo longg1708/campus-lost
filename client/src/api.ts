@@ -1,4 +1,4 @@
-import { Post, PostInput, PostStatus, PostType } from "./types";
+import { CommentItem, Post, PostInput, PostStatus, PostType } from "./types";
 
 const BASE = "/api/posts";
 
@@ -61,4 +61,22 @@ export async function updatePostStatus(id: number, status: PostStatus): Promise<
 export async function deletePost(id: number): Promise<void> {
   const res = await fetch(`${BASE}/${id}`, { method: "DELETE" });
   return handleResponse<void>(res);
+}
+
+export async function fetchComments(postId: number): Promise<CommentItem[]> {
+  const res = await fetch(`${BASE}/${postId}/comments`);
+  return handleResponse<CommentItem[]>(res);
+}
+
+export async function createComment(
+  postId: number,
+  content: string,
+  authorName?: string
+): Promise<CommentItem> {
+  const res = await fetch(`${BASE}/${postId}/comments`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ content, authorName: authorName?.trim() || undefined })
+  });
+  return handleResponse<CommentItem>(res);
 }

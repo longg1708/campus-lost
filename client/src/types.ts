@@ -22,3 +22,11 @@ export interface PostInput {
   description: string;
   contactInfo: string;
 }
+
+export interface CommentItem {
+  id: number;
+  postId: number;
+  authorName: string;
+  content: string;
+  createdAt: string;
+}

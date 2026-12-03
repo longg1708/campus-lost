@@ -250,3 +250,36 @@ button {
   padding: 4px 10px;
   font-size: 0.8rem;
 }
+
+.comments-box {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.comment-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+
+.comment-item {
+  background: #f9fafb;
+  padding: 6px 8px;
+  border-radius: 6px;
+}
+
+.comment-form {
+  display: flex;
+  gap: 6px;
+}
+
+.comment-form input {
+  flex: 1;
+  font-size: 0.85rem;
+}
