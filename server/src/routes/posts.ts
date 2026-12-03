@@ -17,6 +17,10 @@ const updatePostSchema = createPostSchema.partial().extend({
   status: z.enum(["open", "resolved"]).optional()
 });
 
+const updateStatusSchema = z.object({
+  status: z.enum(["open", "resolved"], { message: "Status must be 'open' or 'resolved'" })
+});
+
 const listPostsQuerySchema = z.object({
   type: z.enum(["lost", "found"]).optional(),
   status: z.enum(["open", "resolved"]).optional(),
@@ -125,6 +129,34 @@ postsRouter.put("/:id", async (req, res, next) => {
     const updated = await prisma.post.update({
       where: { id },
       data: parsed.data
+    });
+    res.json(updated);
+  } catch (err) {
+    next(err);
+  }
+});
+
+postsRouter.patch("/:id/status", async (req, res, next) => {
+  try {
+    const id = parseId(req.params.id);
+    if (!id) {
+      res.status(400).json({ error: "Invalid post ID" });
+      return;
+    }
+    const parsed = updateStatusSchema.safeParse(req.body);
+    if (!parsed.success) {
+      const firstMsg = parsed.error.issues[0]?.message ?? "Invalid status";
+      res.status(400).json({ error: firstMsg });
+      return;
+    }
+    const existing = await prisma.post.findUnique({ where: { id } });
+    if (!existing) {
+      res.status(404).json({ error: "Post not found" });
+      return;
+    }
+    const updated = await prisma.post.update({
+      where: { id },
+      data: { status: parsed.data.status }
     });
     res.json(updated);
   } catch (err) {

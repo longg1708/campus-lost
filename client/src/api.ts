@@ -49,6 +49,15 @@ export async function updatePost(id: number, input: Partial<PostInput>): Promise
   return handleResponse<Post>(res);
 }
 
+export async function updatePostStatus(id: number, status: PostStatus): Promise<Post> {
+  const res = await fetch(`${BASE}/${id}/status`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status })
+  });
+  return handleResponse<Post>(res);
+}
+
 export async function deletePost(id: number): Promise<void> {
   const res = await fetch(`${BASE}/${id}`, { method: "DELETE" });
   return handleResponse<void>(res);
