@@ -7,6 +7,15 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  name         String
+  createdAt    DateTime @default(now())
+  posts        Post[]
+}
+
 model Post {
   id          Int      @id @default(autoincrement())
   title       String
@@ -16,6 +25,8 @@ model Post {
   description String   @default("")
   contactInfo String   @default("")
   status      String   @default("open") // "open" | "resolved"
+  ownerId     Int?
+  owner       User?    @relation(fields: [ownerId], references: [id], onDelete: SetNull)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }

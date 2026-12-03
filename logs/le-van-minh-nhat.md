@@ -11,6 +11,14 @@
 - **What was wrong / what I changed:** When *Hide resolved* was checked, the status dropdown could still be set to `Resolved`, creating conflicting filter states. We disabled the status dropdown while *Hide resolved* is active and made *Clear* reset both controls together.
 - **What I learned:** Checking interactions between two UI filter controls catches state conflicts that the agent misses on the first pass.
 
+### 2026-12-03 – Lab 04: TDD for US-03, E2E Test, Weak-Test Hunt & CI
+- **Goal:** Set up Vitest + Supertest + Playwright + GitHub Actions CI, build US-03 (Auth & Ownership) test-first, grow the suite to ≥ 10 tests + 1 E2E, and fix at least one weak test.
+- **Key prompt(s):** *"Implement US-03 so that the tests in server/tests/auth.test.ts pass. You must NOT modify the test files."*
+- **What the agent did:** Committed failing tests in `server/tests/auth.test.ts` first, then implemented `User` model + `/api/auth/register`, `/api/auth/login`, and `403` ownership checks in `posts.ts`, added `server/tests/posts.test.ts`, `client/src/App.test.tsx`, `e2e/posts.spec.ts`, and `.github/workflows/ci.yml`.
+- **What I checked:** Verified the TDD commit order (`test: US-03 acceptance tests (failing)` before implementation), confirmed 17 unit/API tests + 1 E2E test pass, and checked CI green on GitHub Actions.
+- **What was wrong / what I changed (Weak-test hunt):** An initial draft test for invalid query params only asserted `expect(res.status).toBeDefined()` (which would pass even for a 500 crash) and another test checked only `res.status === 201` on register without verifying `passwordHash` was excluded and bcrypt-hashed in the database. We strengthened both assertions to check exact HTTP status (`400`/`201`), verify `passwordHash` is undefined in the JSON response, and confirm the DB hash starts with `$2`.
+- **What I learned:** Weak assertions like `toBeDefined()` give a false sense of security; tests must assert exact status codes and real database side effects.
+
 ---
 
 ## Final reflection (Session 10, ~1 page)
