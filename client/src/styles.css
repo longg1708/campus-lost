@@ -182,6 +182,41 @@ button {
   color: #15803d;
 }
 
+.badge-group {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.badge.status-open {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.badge.status-resolved {
+  background: #e5e7eb;
+  color: #374151;
+}
+
+.post-card.is-resolved {
+  opacity: 0.78;
+  background: #f9fafb;
+}
+
+.hide-resolved-toggle {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btn-resolve {
+  color: #047857;
+  border-color: #a7f3d0;
+}
+
 .category {
   font-size: 0.8rem;
   color: #6b7280;

@@ -1,5 +1,12 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { createPost, deletePost, fetchPosts, PostFilters, updatePost } from "./api";
+import {
+  createPost,
+  deletePost,
+  fetchPosts,
+  PostFilters,
+  updatePost,
+  updatePostStatus
+} from "./api";
 import { Post, PostInput, PostStatus, PostType } from "./types";
 
 const EMPTY_FORM: PostInput = {
@@ -16,13 +23,18 @@ export default function App() {
   const [form, setForm] = useState<PostInput>(EMPTY_FORM);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [filters, setFilters] = useState<PostFilters>({ q: "", type: "", status: "" });
+  const [hideResolved, setHideResolved] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async (activeFilters: PostFilters) => {
+  const load = useCallback(async (activeFilters: PostFilters, shouldHideResolved: boolean) => {
     try {
       setLoading(true);
-      const data = await fetchPosts(activeFilters);
+      const effectiveFilters: PostFilters = {
+        ...activeFilters,
+        status: shouldHideResolved ? "open" : activeFilters.status
+      };
+      const data = await fetchPosts(effectiveFilters);
       setPosts(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load posts");
@@ -32,8 +44,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    void load(filters);
-  }, [filters, load]);
+    void load(filters, hideResolved);
+  }, [filters, hideResolved, load]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -70,6 +82,22 @@ export default function App() {
     setEditingId(null);
     setForm(EMPTY_FORM);
     setError(null);
+  }
+
+  async function handleToggleStatus(post: Post) {
+    const nextStatus: PostStatus = post.status === "open" ? "resolved" : "open";
+    setError(null);
+    try {
+      const updated = await updatePostStatus(post.id, nextStatus);
+      setPosts((prev) => {
+        if (hideResolved && updated.status === "resolved") {
+          return prev.filter((p) => p.id !== updated.id);
+        }
+        return prev.map((p) => (p.id === updated.id ? updated : p));
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update post status");
+    }
   }
 
   async function handleDelete(id: number) {
@@ -204,7 +232,8 @@ export default function App() {
             </select>
             <select
               aria-label="Filter by status"
-              value={filters.status ?? ""}
+              disabled={hideResolved}
+              value={hideResolved ? "open" : (filters.status ?? "")}
               onChange={(e) =>
                 setFilters((prev) => ({ ...prev, status: e.target.value as PostStatus | "" }))
               }
@@ -213,11 +242,22 @@ export default function App() {
               <option value="open">Open</option>
               <option value="resolved">Resolved</option>
             </select>
-            {(filters.q || filters.type || filters.status) && (
+            <label className="hide-resolved-toggle">
+              <input
+                type="checkbox"
+                checked={hideResolved}
+                onChange={(e) => setHideResolved(e.target.checked)}
+              />
+              Hide resolved
+            </label>
+            {(filters.q || filters.type || filters.status || hideResolved) && (
               <button
                 type="button"
                 className="btn-secondary"
-                onClick={() => setFilters({ q: "", type: "", status: "" })}
+                onClick={() => {
+                  setFilters({ q: "", type: "", status: "" });
+                  setHideResolved(false);
+                }}
               >
                 Clear
               </button>
@@ -231,9 +271,17 @@ export default function App() {
         ) : (
           <div className="post-grid">
             {posts.map((post) => (
-              <article className="post-card" key={post.id}>
+              <article
+                className={`post-card ${post.status === "resolved" ? "is-resolved" : ""}`}
+                key={post.id}
+              >
                 <div className="post-top">
-                  <span className={`badge ${post.type}`}>{post.type.toUpperCase()}</span>
+                  <div className="badge-group">
+                    <span className={`badge ${post.type}`}>{post.type.toUpperCase()}</span>
+                    <span className={`badge status-${post.status}`}>
+                      {post.status === "resolved" ? "Resolved" : "Open"}
+                    </span>
+                  </div>
                   <span className="category">{post.category}</span>
                 </div>
                 <h3>{post.title}</h3>
@@ -249,6 +297,13 @@ export default function App() {
                 <div className="post-footer">
                   <span className="date">{new Date(post.createdAt).toLocaleString()}</span>
                   <div className="card-btns">
+                    <button
+                      type="button"
+                      className="btn-resolve"
+                      onClick={() => void handleToggleStatus(post)}
+                    >
+                      {post.status === "open" ? "Mark as Resolved" : "Reopen"}
+                    </button>
                     <button type="button" onClick={() => startEdit(post)}>
                       Edit
                     </button>
