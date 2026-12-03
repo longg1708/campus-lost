@@ -17,6 +17,8 @@ CampusLost – A campus lost-and-found web board for university students. Full s
 npm install                                          # install all workspaces
 npm run dev                                          # start client (5173) + server (3000)
 npm run build                                        # build server and client
+npm test                                             # unit + API tests (Vitest + Supertest)
+npm run test:e2e                                     # Playwright E2E tests
 npm exec -w server -- prisma migrate dev --name init # apply DB schema changes
 npm exec -w server -- prisma generate                # regenerate Prisma client
 ```
