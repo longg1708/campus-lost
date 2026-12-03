@@ -150,103 +150,120 @@ export default function App() {
 
   return (
     <div className="container">
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
+
       <header className="header">
-        <h1>CampusLost</h1>
-        <p className="subtitle">Campus Lost &amp; Found Board (US-01 CRUD)</p>
+        <div>
+          <h1>CampusLost</h1>
+          <p className="subtitle">Campus Lost &amp; Found Board</p>
+        </div>
       </header>
 
-      <section className="card">
-        <h2>{editingId !== null ? `Edit Post #${editingId}` : "Create New Post"}</h2>
-        {error && (
-          <p className="error-msg" role="alert">
-            {error}
-          </p>
-        )}
+      <main id="main-content">
+        <section className="card" aria-labelledby="post-form-heading">
+          <h2 id="post-form-heading">
+            {editingId !== null ? `Edit Post #${editingId}` : "Create New Post"}
+          </h2>
+          {error && (
+            <p className="error-msg" role="alert">
+              {error}
+            </p>
+          )}
 
-        <form className="post-form" onSubmit={handleSubmit} noValidate>
-          <div className="row">
-            <label>
-              Title *
-              <input
-                type="text"
-                value={form.title}
-                onChange={(e) => setForm({ ...form, title: e.target.value })}
-                placeholder="e.g. Thẻ sinh viên DE191106"
-              />
-            </label>
+          <form className="post-form" onSubmit={handleSubmit} noValidate>
+            <div className="row">
+              <div className="field">
+                <label htmlFor="post-title">Title *</label>
+                <input
+                  id="post-title"
+                  type="text"
+                  value={form.title}
+                  onChange={(e) => setForm({ ...form, title: e.target.value })}
+                  placeholder="e.g. Thẻ sinh viên DE191106"
+                />
+              </div>
 
-            <label>
-              Type *
-              <select
-                value={form.type}
-                onChange={(e) => setForm({ ...form, type: e.target.value as PostType })}
-              >
-                <option value="lost">Lost (Mất đồ)</option>
-                <option value="found">Found (Nhặt được)</option>
-              </select>
-            </label>
-          </div>
+              <div className="field">
+                <label htmlFor="post-type">Type *</label>
+                <select
+                  id="post-type"
+                  value={form.type}
+                  onChange={(e) => setForm({ ...form, type: e.target.value as PostType })}
+                >
+                  <option value="lost">Lost (Mất đồ)</option>
+                  <option value="found">Found (Nhặt được)</option>
+                </select>
+              </div>
+            </div>
 
-          <div className="row">
-            <label>
-              Category *
-              <input
-                type="text"
-                value={form.category}
-                onChange={(e) => setForm({ ...form, category: e.target.value })}
-                placeholder="ID Card, Keys, Electronics..."
-              />
-            </label>
+            <div className="row">
+              <div className="field">
+                <label htmlFor="post-category">Category *</label>
+                <input
+                  id="post-category"
+                  type="text"
+                  value={form.category}
+                  onChange={(e) => setForm({ ...form, category: e.target.value })}
+                  placeholder="ID Card, Keys, Electronics..."
+                />
+              </div>
 
-            <label>
-              Location *
-              <input
-                type="text"
-                value={form.location}
-                onChange={(e) => setForm({ ...form, location: e.target.value })}
-                placeholder="e.g. Thư viện tầng 2"
-              />
-            </label>
-          </div>
+              <div className="field">
+                <label htmlFor="post-location">Location *</label>
+                <input
+                  id="post-location"
+                  type="text"
+                  value={form.location}
+                  onChange={(e) => setForm({ ...form, location: e.target.value })}
+                  placeholder="e.g. Thư viện tầng 2"
+                />
+              </div>
+            </div>
 
-          <div className="row">
-            <label>
-              Description
-              <input
-                type="text"
-                value={form.description}
-                onChange={(e) => setForm({ ...form, description: e.target.value })}
-                placeholder="Color, brand, extra details..."
-              />
-            </label>
+            <div className="row">
+              <div className="field">
+                <label htmlFor="post-description">Description</label>
+                <input
+                  id="post-description"
+                  type="text"
+                  value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                  placeholder="Color, brand, extra details..."
+                />
+              </div>
 
-            <label>
-              Contact Info
-              <input
-                type="text"
-                value={form.contactInfo}
-                onChange={(e) => setForm({ ...form, contactInfo: e.target.value })}
-                placeholder="Email or Zalo"
-              />
-            </label>
-          </div>
+              <div className="field">
+                <label htmlFor="post-contact">Contact Info</label>
+                <input
+                  id="post-contact"
+                  type="text"
+                  value={form.contactInfo}
+                  onChange={(e) => setForm({ ...form, contactInfo: e.target.value })}
+                  placeholder="Email or Zalo"
+                />
+              </div>
+            </div>
 
-          <div className="actions">
-            <button type="submit" className="btn-primary">
-              {editingId !== null ? "Save Changes" : "Create Post"}
-            </button>
-            {editingId !== null && (
-              <button type="button" className="btn-secondary" onClick={cancelEdit}>
-                Cancel
+            <div className="actions">
+              <button type="submit" className="btn-primary">
+                {editingId !== null ? "Save Changes" : "Create Post"}
               </button>
-            )}
-          </div>
-        </form>
-      </section>
+              {editingId !== null && (
+                <button type="button" className="btn-secondary" onClick={cancelEdit}>
+                  Cancel
+                </button>
+              )}
+            </div>
+          </form>
+        </section>
 
-      <section className="list-section">
-        <div className="list-header">
-          <h2>Recent Posts ({posts.length})</h2>
+        <section className="list-section" aria-labelledby="recent-posts-heading">
+          <div className="list-header">
+            <h2 id="recent-posts-heading" aria-live="polite">
+              Recent Posts ({posts.length})
+            </h2>
           <div className="filter-bar">
             <input
               type="search"
@@ -335,6 +352,7 @@ export default function App() {
                   <div className="card-btns">
                     <button
                       type="button"
+                      aria-expanded={openCommentsPostId === post.id}
                       onClick={() => void handleToggleComments(post.id)}
                     >
                       Comments
@@ -392,7 +410,8 @@ export default function App() {
             ))}
           </div>
         )}
-      </section>
+        </section>
+      </main>
     </div>
   );
 }

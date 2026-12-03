@@ -5,13 +5,13 @@ A full-stack web application built by **Team 10 (Nhóm 10)** for Course 4 (*The 
 - **GitHub Repository:** https://github.com/longg1708/campus-lost
 
 ## Team
-| Name | Student ID | Starting role |
-|------|-----------|---------------|
-| Nguyễn Lê Tiểu Long | DE191106 | Product/Spec owner |
-| Trần Hồng Quân | DE180166 | Tech lead |
-| Lê Văn Minh Nhật | DE180876 | QA/Test lead |
-| Tống Viết Huy | DE180940 | Security & DevOps lead |
-| Nguyễn Hoàng Quân | DE180552 | Reviewer |
+| Name | Student ID | Role (Sessions 1–6) | Rotated Role (Sessions 7–10) |
+|------|-----------|---------------------|------------------------------|
+| Nguyễn Lê Tiểu Long | DE191106 | Product/Spec owner | Tech lead |
+| Trần Hồng Quân | DE180166 | Tech lead | Security & DevOps lead |
+| Lê Văn Minh Nhật | DE180876 | QA/Test lead | Reviewer |
+| Tống Viết Huy | DE180940 | Security & DevOps lead | Product/Spec owner |
+| Nguyễn Hoàng Quân | DE180552 | Reviewer | QA/Test lead |
 
 ## Tech Stack
 - **Frontend:** React 19 + Vite + TypeScript (`client/`)

@@ -11,6 +11,14 @@
 - **What was wrong / what I changed:** Flagged that marking a post as `resolved` while *Hide resolved* is checked should immediately remove the card from the visible list without requiring a manual page reload; verified this was handled in `handleToggleStatus`.
 - **What I learned:** Reviewing small, single-story PRs makes it much easier to catch UX edge cases before merging into `main`.
 
+### 2026-12-03 – Lab 06: Mini Design System, Responsive UI & Accessibility Audit
+- **Goal:** Create a mini design system (`client/src/styles/tokens.css`), refactor the MVP UI to use design tokens only, verify responsiveness at 375 px, audit and fix top 5 accessibility issues, and record role rotation in `README.md`.
+- **Key prompt(s):** *"Create `client/src/styles/tokens.css` (primary, accent, neutrals, heading/body sizes, spacing scale), refactor `client/src/styles.css` to use tokens only, and audit `client/src` for accessibility issues (labels, roles, contrast, keyboard) and fix the top 5."*
+- **What the agent did:** Added `client/src/styles/tokens.css`, refactored `client/src/styles.css` for 375 px responsiveness and `:focus-visible` outlines, upgraded `client/src/App.tsx` with explicit `htmlFor`/`id` labels, skip link, `<main>` landmark, `aria-labelledby`, `aria-expanded`, and updated `CLAUDE.md` and `README.md`.
+- **What I checked:** Ran `npm run build` and `npm test` (21/21 passing), verified Playwright E2E locators remain intact, checked keyboard Tab navigation and 375 px layout.
+- **What was wrong / what I changed:** Original muted text (`#9ca3af`) and date text had insufficient contrast (< 4.5:1) against white cards, and resolved cards used `opacity: 0.78` which lowered contrast further. Replaced them with `#475569` (`--color-text-muted`) and subtle surface/border tokens instead of opacity.
+- **What I learned:** Using CSS opacity to style muted/resolved states often breaks WCAG AA contrast; semantic color tokens are much cleaner and more accessible.
+
 ---
 
 ## Final reflection (Session 10, ~1 page)
