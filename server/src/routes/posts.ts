@@ -17,17 +17,55 @@ const updatePostSchema = createPostSchema.partial().extend({
   status: z.enum(["open", "resolved"]).optional()
 });
 
+const listPostsQuerySchema = z.object({
+  type: z.enum(["lost", "found"]).optional(),
+  status: z.enum(["open", "resolved"]).optional(),
+  q: z.string().trim().max(100).optional()
+});
+
 function parseId(raw: string): number | null {
   const id = Number(raw);
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
-postsRouter.get("/", async (_req, res, next) => {
+postsRouter.get("/", async (req, res, next) => {
   try {
+    const parsedQuery = listPostsQuerySchema.safeParse({
+      type: req.query.type || undefined,
+      status: req.query.status || undefined,
+      q: typeof req.query.q === "string" ? req.query.q : undefined
+    });
+
+    if (!parsedQuery.success) {
+      const firstMsg = parsedQuery.error.issues[0]?.message ?? "Invalid query parameters";
+      res.status(400).json({ error: firstMsg });
+      return;
+    }
+
+    const { type, status, q } = parsedQuery.data;
     const posts = await prisma.post.findMany({
+      where: {
+        ...(type ? { type } : {}),
+        ...(status ? { status } : {})
+      },
       orderBy: { createdAt: "desc" }
     });
-    res.json(posts);
+
+    if (!q) {
+      res.json(posts);
+      return;
+    }
+
+    const needle = q.toLowerCase();
+    const filtered = posts.filter(
+      (post) =>
+        post.title.toLowerCase().includes(needle) ||
+        post.category.toLowerCase().includes(needle) ||
+        post.location.toLowerCase().includes(needle) ||
+        post.description.toLowerCase().includes(needle)
+    );
+
+    res.json(filtered);
   } catch (err) {
     next(err);
   }

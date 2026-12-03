@@ -31,12 +31,14 @@ npm exec -w server -- prisma generate                # regenerate Prisma client
 
 ## Conventions
 - TypeScript `strict: true`; avoid `any` unless justified in a comment.
-- Validate all request bodies with **Zod** in route handlers.
+- Validate all request bodies AND query parameters with **Zod** in route handlers.
 - Return all API errors consistently as `{ "error": "<message>" }` with proper HTTP status codes (`400`, `404`, `500`).
+- For case-insensitive Vietnamese keyword search on SQLite, filter with `.toLowerCase()` in TypeScript instead of relying on SQLite `LIKE`.
 - Use kebab-case for filenames; PascalCase for React components.
 
 ## Workflow rules for the agent
 - For any change touching more than 1 file: **propose a plan first** and wait for approval.
+- Keep pull requests small (under 400 changed lines, one user story per branch/PR).
 - Only implement what is asked. List extra suggestions separately.
 - Never commit directly to `main`; never run `git push --force`.
 - Never read, print, or commit `.env` files or real secrets.

@@ -1,6 +1,12 @@
-import { Post, PostInput } from "./types";
+import { Post, PostInput, PostStatus, PostType } from "./types";
 
 const BASE = "/api/posts";
+
+export interface PostFilters {
+  q?: string;
+  type?: PostType | "";
+  status?: PostStatus | "";
+}
 
 async function handleResponse<T>(res: Response): Promise<T> {
   if (res.status === 204) {
@@ -13,8 +19,15 @@ async function handleResponse<T>(res: Response): Promise<T> {
   return data as T;
 }
 
-export async function fetchPosts(): Promise<Post[]> {
-  const res = await fetch(BASE);
+export async function fetchPosts(filters?: PostFilters): Promise<Post[]> {
+  const params = new URLSearchParams();
+  if (filters?.q?.trim()) params.set("q", filters.q.trim());
+  if (filters?.type) params.set("type", filters.type);
+  if (filters?.status) params.set("status", filters.status);
+
+  const query = params.toString();
+  const url = query ? `${BASE}?${query}` : BASE;
+  const res = await fetch(url);
   return handleResponse<Post[]>(res);
 }
 

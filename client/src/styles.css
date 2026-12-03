@@ -115,9 +115,28 @@ button {
   font-size: 0.9rem;
 }
 
+.list-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
 .list-section h2 {
   font-size: 1.15rem;
-  margin-bottom: 12px;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.filter-bar input {
+  min-width: 220px;
 }
 
 .muted {
