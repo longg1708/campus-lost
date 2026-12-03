@@ -36,6 +36,7 @@ npm exec -w server -- prisma generate                # regenerate Prisma client
 - Validate all request bodies AND query parameters with **Zod** in route handlers.
 - Return all API errors consistently as `{ "error": "<message>" }` with proper HTTP status codes (`400`, `404`, `500`).
 - For case-insensitive Vietnamese keyword search on SQLite, filter with `.toLowerCase()` in TypeScript instead of relying on SQLite `LIKE`.
+- Use only the tokens in `client/src/styles/tokens.css` for colours and spacing.
 - Use kebab-case for filenames; PascalCase for React components.
 
 ## Workflow rules for the agent
