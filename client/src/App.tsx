@@ -1,13 +1,15 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import {
+  createComment,
   createPost,
   deletePost,
+  fetchComments,
   fetchPosts,
   PostFilters,
   updatePost,
   updatePostStatus
 } from "./api";
-import { Post, PostInput, PostStatus, PostType } from "./types";
+import { CommentItem, Post, PostInput, PostStatus, PostType } from "./types";
 
 const EMPTY_FORM: PostInput = {
   title: "",
@@ -24,6 +26,9 @@ export default function App() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [filters, setFilters] = useState<PostFilters>({ q: "", type: "", status: "" });
   const [hideResolved, setHideResolved] = useState(false);
+  const [openCommentsPostId, setOpenCommentsPostId] = useState<number | null>(null);
+  const [commentsByPost, setCommentsByPost] = useState<Record<number, CommentItem[]>>({});
+  const [commentDraft, setCommentDraft] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -97,6 +102,37 @@ export default function App() {
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to update post status");
+    }
+  }
+
+  async function handleToggleComments(postId: number) {
+    if (openCommentsPostId === postId) {
+      setOpenCommentsPostId(null);
+      return;
+    }
+    setOpenCommentsPostId(postId);
+    setCommentDraft("");
+    setError(null);
+    try {
+      const list = await fetchComments(postId);
+      setCommentsByPost((prev) => ({ ...prev, [postId]: list }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load comments");
+    }
+  }
+
+  async function handleAddComment(e: FormEvent, postId: number) {
+    e.preventDefault();
+    setError(null);
+    try {
+      const created = await createComment(postId, commentDraft);
+      setCommentsByPost((prev) => ({
+        ...prev,
+        [postId]: [...(prev[postId] ?? []), created]
+      }));
+      setCommentDraft("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to post comment");
     }
   }
 
@@ -299,6 +335,12 @@ export default function App() {
                   <div className="card-btns">
                     <button
                       type="button"
+                      onClick={() => void handleToggleComments(post.id)}
+                    >
+                      Comments
+                    </button>
+                    <button
+                      type="button"
                       className="btn-resolve"
                       onClick={() => void handleToggleStatus(post)}
                     >
@@ -316,6 +358,36 @@ export default function App() {
                     </button>
                   </div>
                 </div>
+                {openCommentsPostId === post.id && (
+                  <div className="comments-box">
+                    <ul className="comment-list">
+                      {(commentsByPost[post.id] ?? []).length === 0 ? (
+                        <li className="muted">No comments yet.</li>
+                      ) : (
+                        (commentsByPost[post.id] ?? []).map((c) => (
+                          <li key={c.id} className="comment-item">
+                            <strong>{c.authorName}:</strong> {c.content}
+                          </li>
+                        ))
+                      )}
+                    </ul>
+                    <form
+                      className="comment-form"
+                      onSubmit={(e) => void handleAddComment(e, post.id)}
+                    >
+                      <input
+                        type="text"
+                        aria-label="Add a comment"
+                        placeholder="Write a comment (max 300 chars)..."
+                        value={commentDraft}
+                        onChange={(e) => setCommentDraft(e.target.value)}
+                      />
+                      <button type="submit" className="btn-primary">
+                        Post Comment
+                      </button>
+                    </form>
+                  </div>
+                )}
               </article>
             ))}
           </div>

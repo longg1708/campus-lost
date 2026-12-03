@@ -11,6 +11,14 @@
 - **What was wrong / what I changed:** Initially `req.query.type` could be an empty string `""` when sent from the client; we normalized `req.query.type || undefined` before Zod parsing so empty filters mean "all" while invalid strings still return `400`.
 - **What I learned:** Treating empty query strings explicitly prevents subtle 400 errors between the React filter bar and Express route validation.
 
+### 2026-12-03 – Lab 05: Custom Automations, Playwright MCP & US-05 (Comments)
+- **Goal:** Create 2 reusable automations (`.claude/commands/test-and-fix.md` and read-only `.claude/agents/code-reviewer.md`), connect Playwright MCP (`.mcp.json`), write `docs/automations.md`, and build US-05 (Comments) using them.
+- **Key prompt(s):** *"Create `/test-and-fix` command, read-only `code-reviewer` subagent, and `.mcp.json` for Playwright MCP. Then implement US-05 (Comments) and run the automations to verify."*
+- **What the agent did:** Created the automation files and `docs/automations.md`, added the `Comment` model and `/api/posts/:id/comments` endpoints with Zod validation (1–300 chars), added the Comments UI panel, and wrote 4 API tests in `server/tests/comments.test.ts`.
+- **What I checked:** Verified `code-reviewer` has no `Edit`/`Write` tools, verified `/test-and-fix` forbids editing tests, ran `npm run build` and `npm test` (21/21 passing).
+- **What was wrong / what I changed:** Made sure `Comment` uses `onDelete: Cascade` on the `Post` relation so deleting a post does not fail with a foreign-key constraint error when comments exist.
+- **What I learned:** Restricting subagent tools (least privilege) and capping retry loops are essential guardrails when automating coding workflows.
+
 ---
 
 ## Final reflection (Session 10, ~1 page)

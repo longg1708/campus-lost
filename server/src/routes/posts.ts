@@ -23,6 +23,15 @@ const updateStatusSchema = z.object({
   status: z.enum(["open", "resolved"], { message: "Status must be 'open' or 'resolved'" })
 });
 
+const createCommentSchema = z.object({
+  content: z
+    .string()
+    .trim()
+    .min(1, "Comment cannot be empty")
+    .max(300, "Comment must be at most 300 characters"),
+  authorName: z.string().trim().max(60).optional().default("Student")
+});
+
 const listPostsQuerySchema = z.object({
   type: z.enum(["lost", "found"]).optional(),
   status: z.enum(["open", "resolved"]).optional(),
@@ -198,6 +207,60 @@ postsRouter.delete("/:id", async (req: AuthRequest, res, next) => {
     }
     await prisma.post.delete({ where: { id } });
     res.status(204).send();
+  } catch (err) {
+    next(err);
+  }
+});
+
+postsRouter.get("/:id/comments", async (req, res, next) => {
+  try {
+    const id = parseId(req.params.id);
+    if (!id) {
+      res.status(400).json({ error: "Invalid post ID" });
+      return;
+    }
+    const existing = await prisma.post.findUnique({ where: { id } });
+    if (!existing) {
+      res.status(404).json({ error: "Post not found" });
+      return;
+    }
+    const comments = await prisma.comment.findMany({
+      where: { postId: id },
+      orderBy: { createdAt: "asc" }
+    });
+    res.json(comments);
+  } catch (err) {
+    next(err);
+  }
+});
+
+postsRouter.post("/:id/comments", async (req: AuthRequest, res, next) => {
+  try {
+    const id = parseId(req.params.id);
+    if (!id) {
+      res.status(400).json({ error: "Invalid post ID" });
+      return;
+    }
+    const parsed = createCommentSchema.safeParse(req.body);
+    if (!parsed.success) {
+      const firstMsg = parsed.error.issues[0]?.message ?? "Invalid comment";
+      res.status(400).json({ error: firstMsg });
+      return;
+    }
+    const existing = await prisma.post.findUnique({ where: { id } });
+    if (!existing) {
+      res.status(404).json({ error: "Post not found" });
+      return;
+    }
+    const authorName = parsed.data.authorName || req.user?.name || "Student";
+    const comment = await prisma.comment.create({
+      data: {
+        postId: id,
+        authorName,
+        content: parsed.data.content
+      }
+    });
+    res.status(201).json(comment);
   } catch (err) {
     next(err);
   }
