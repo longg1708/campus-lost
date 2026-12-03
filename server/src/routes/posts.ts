@@ -1,8 +1,10 @@
 import { Router } from "express";
 import { z } from "zod";
+import { AuthRequest, optionalAuth } from "../middleware/auth";
 import { prisma } from "../prisma";
 
 export const postsRouter = Router();
+postsRouter.use(optionalAuth);
 
 const createPostSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(100, "Title must be at most 100 characters"),
@@ -93,7 +95,7 @@ postsRouter.get("/:id", async (req, res, next) => {
   }
 });
 
-postsRouter.post("/", async (req, res, next) => {
+postsRouter.post("/", async (req: AuthRequest, res, next) => {
   try {
     const parsed = createPostSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -101,14 +103,19 @@ postsRouter.post("/", async (req, res, next) => {
       res.status(400).json({ error: firstMsg });
       return;
     }
-    const created = await prisma.post.create({ data: parsed.data });
+    const created = await prisma.post.create({
+      data: {
+        ...parsed.data,
+        ownerId: req.user?.id ?? null
+      }
+    });
     res.status(201).json(created);
   } catch (err) {
     next(err);
   }
 });
 
-postsRouter.put("/:id", async (req, res, next) => {
+postsRouter.put("/:id", async (req: AuthRequest, res, next) => {
   try {
     const id = parseId(req.params.id);
     if (!id) {
@@ -126,6 +133,10 @@ postsRouter.put("/:id", async (req, res, next) => {
       res.status(404).json({ error: "Post not found" });
       return;
     }
+    if (existing.ownerId !== null && existing.ownerId !== req.user?.id) {
+      res.status(403).json({ error: "Forbidden: you do not own this post" });
+      return;
+    }
     const updated = await prisma.post.update({
       where: { id },
       data: parsed.data
@@ -136,7 +147,7 @@ postsRouter.put("/:id", async (req, res, next) => {
   }
 });
 
-postsRouter.patch("/:id/status", async (req, res, next) => {
+postsRouter.patch("/:id/status", async (req: AuthRequest, res, next) => {
   try {
     const id = parseId(req.params.id);
     if (!id) {
@@ -154,6 +165,10 @@ postsRouter.patch("/:id/status", async (req, res, next) => {
       res.status(404).json({ error: "Post not found" });
       return;
     }
+    if (existing.ownerId !== null && existing.ownerId !== req.user?.id) {
+      res.status(403).json({ error: "Forbidden: you do not own this post" });
+      return;
+    }
     const updated = await prisma.post.update({
       where: { id },
       data: { status: parsed.data.status }
@@ -164,7 +179,7 @@ postsRouter.patch("/:id/status", async (req, res, next) => {
   }
 });
 
-postsRouter.delete("/:id", async (req, res, next) => {
+postsRouter.delete("/:id", async (req: AuthRequest, res, next) => {
   try {
     const id = parseId(req.params.id);
     if (!id) {
@@ -174,6 +189,10 @@ postsRouter.delete("/:id", async (req, res, next) => {
     const existing = await prisma.post.findUnique({ where: { id } });
     if (!existing) {
       res.status(404).json({ error: "Post not found" });
+      return;
+    }
+    if (existing.ownerId !== null && existing.ownerId !== req.user?.id) {
+      res.status(403).json({ error: "Forbidden: you do not own this post" });
       return;
     }
     await prisma.post.delete({ where: { id } });

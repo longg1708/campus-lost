@@ -1,5 +1,6 @@
 import cors from "cors";
 import express, { NextFunction, Request, Response } from "express";
+import { authRouter } from "./routes/auth";
 import { postsRouter } from "./routes/posts";
 
 export const app = express();
@@ -11,6 +12,7 @@ app.get("/api/health", (_req, res) => {
   res.json({ status: "ok" });
 });
 
+app.use("/api/auth", authRouter);
 app.use("/api/posts", postsRouter);
 
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
