@@ -15,6 +15,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
       - run: npx prisma generate --schema=server/prisma/schema.prisma
       - run: npx prisma db push --schema=server/prisma/schema.prisma
         env:
@@ -28,4 +29,12 @@ jobs:
       - run: npm run test:e2e
         env:
           DATABASE_URL: file:./dev.db
-          JWT_SECRET: ci-test-jwt-secret
+          JWT_SECRET: ci-test-jwt-secret-16chars
+          CORS_ORIGIN: http://localhost:5173
+
+  security:
+    runs-on: ubuntu-latest
+    container: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      - run: semgrep scan --config auto --error

@@ -12,26 +12,40 @@ export interface AuthRequest extends Request {
 }
 
 export function getJwtSecret(): string {
-  return process.env.JWT_SECRET || "campus-lost-local-dev-secret";
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret.length < 16) {
+    throw new Error("JWT_SECRET environment variable must be set (minimum 16 characters)");
+  }
+  return secret;
 }
 
 export function signToken(user: AuthUser): string {
   return jwt.sign(user, getJwtSecret(), { expiresIn: "7d" });
 }
 
-export function optionalAuth(req: AuthRequest, _res: Response, next: NextFunction): void {
+export function optionalAuth(req: AuthRequest, res: Response, next: NextFunction): void {
   const header = req.headers.authorization;
-  if (!header || !header.startsWith("Bearer ")) {
+  if (!header) {
     next();
     return;
   }
 
+  if (!header.startsWith("Bearer ")) {
+    res.status(401).json({ error: "Invalid authorization header format" });
+    return;
+  }
+
   const token = header.slice("Bearer ".length).trim();
+  if (!token) {
+    res.status(401).json({ error: "Missing bearer token" });
+    return;
+  }
+
   try {
     const decoded = jwt.verify(token, getJwtSecret()) as AuthUser;
     req.user = { id: decoded.id, email: decoded.email, name: decoded.name };
+    next();
   } catch {
-    // Ignore invalid token on optional auth; protected ownership checks will return 403
+    res.status(401).json({ error: "Invalid or expired token" });
   }
-  next();
 }
