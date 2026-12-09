@@ -11,6 +11,14 @@
 - **What was wrong / what I changed:** On SQLite, Prisma's `contains` / `LIKE` is case-sensitive for non-ASCII Vietnamese characters (e.g. `"Thẻ"` vs `"thẻ"`). We switched keyword matching to `.toLowerCase()` in TypeScript and documented that rule in `CLAUDE.md`.
 - **What I learned:** Always verify database-specific behaviour (like SQLite Unicode search) with realistic Vietnamese test data instead of trusting the first query implementation.
 
+### 2026-12-09 – Lab 08: Human vs. AI Code Review & 5-Bug Hunt
+- **Goal:** Compare human review vs. AI review on real CampusLost PR code (`docs/review-comparison.md`), establish data-backed heuristics for trusting AI review, and systematically solve all 5 bugs in `Instructor/demos/bug-hunt/` (`docs/bug-hunt.md`).
+- **Key prompt(s):** *"Review git diff main...HEAD against docs/PRD.md using [category] file:line - problem - why - fix. For Bug Hunt, follow reproduce -> isolate -> hypothesise -> fix -> regression test."*
+- **What the agent did:** Generated a categorised AI review (7 comments: 5 valid, 2 false positives) in 4 minutes and assisted in isolating/fixing all 5 seeded bugs in `bug-hunt`.
+- **What I checked:** Verified every AI review comment against the actual code and PRD scope; traced `src/store.js` line by line on Bug 5 to confirm the shared `DEFAULT_TASK` mutation.
+- **What was wrong / what I changed:** Rejected 2 AI review false positives (suggesting Redis caching out of PRD scope, and misclassifying intentional guest comments), and corrected the agent's first wrong guess on Bug 5 (`Object.assign(DEFAULT_TASK, ...)` mutating shared `tags`).
+- **What I learned:** AI review excels at mechanical edge cases and missing tests, while humans are irreplaceable for UX, PRD scope judgment, and spotting shared-state mutations.
+
 ---
 
 ## Final reflection (Session 10, ~1 page)
