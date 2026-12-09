@@ -1,9 +1,9 @@
 # Runbook – CampusLost (Team 10)
 
 ## Service overview
-- **Frontend URL:** `https://<your-vercel-app>.vercel.app` *(update after Vercel deploy)*
-- **Backend URL:** `https://<your-render-service>.onrender.com` *(update after Render deploy)*
-- **Health check:** `GET https://<your-render-service>.onrender.com/health` (expected: `200 {"status":"ok","db":"ok"}`)
+- **Frontend URL:** https://campus-lost-five.vercel.app
+- **Backend URL:** https://campus-lost-api-wbe3.onrender.com
+- **Health check:** `GET https://campus-lost-api-wbe3.onrender.com/health` (expected: `200 {"status":"ok","db":"ok"}`)
 - **Hosting:** Vercel (static Vite React build) / Render (Node.js Express web service)
 - **Database:** Neon or Supabase (managed PostgreSQL, free tier)
 - **Owners (on-call this week):** Trần Hồng Quân (`DE180166` – Security & DevOps lead), Nguyễn Lê Tiểu Long (`DE191106` – Tech lead)

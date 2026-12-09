@@ -29,8 +29,12 @@
 
 ---
 
-## Final reflection (Session 10, ~1 page)
-1. How did your way of working with the agent change from Session 1 to Session 9?
-2. One situation where the agent saved you a lot of time, and one where it cost you time.
-3. Which parts of the product can you explain line by line? Which parts can't you, and why?
-4. Your personal rules for using coding agents from now on (3–5 rules).
+## Final reflection (Session 10)
+1. **How my way of working with the agent changed from Session 1 to Session 9:** Early on I treated the agent as a code generator; by Session 5 and Session 9 I treated it as a configurable teammate—encapsulating repeated workflows into `.claude/commands/test-and-fix.md` and read-only `.claude/agents/code-reviewer.md`, and enforcing guardrails through `CLAUDE.md` and CI.
+2. **Where the agent saved time vs. cost time:** It saved significant time implementing US-05 Comments, structured JSON logging (`server/src/logger.ts`), and `docs/runbook.md`. It cost time when `npx prisma migrate dev --name init -w server` failed due to flag ordering and when `import.meta.env` initially lacked `client/src/vite-env.d.ts`, reminding me to always run `npm run build` locally before pushing.
+3. **Parts I can explain line by line vs. where I need more care:** I can explain `server/src/index.ts`, `server/src/env.ts`, `server/src/logger.ts`, `server/prisma/schema.postgresql.prisma`, `.claude/` automations, and `docs/runbook.md` line by line. I am less familiar with CSS accessibility contrast math, which our Reviewer/QA teammates led in Lab 06.
+4. **My personal rules for coding agents from now on:**
+   - Enforce least privilege on subagents (no `Edit`/`Write` for reviewers).
+   - Cap automated retry loops (max 3 attempts) and forbid editing test files to pass.
+   - Always test README and build commands on a clean checkout.
+   - Fail fast on missing environment variables; never ship hardcoded fallback secrets.

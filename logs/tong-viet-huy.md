@@ -21,8 +21,12 @@
 
 ---
 
-## Final reflection (Session 10, ~1 page)
-1. How did your way of working with the agent change from Session 1 to Session 9?
-2. One situation where the agent saved you a lot of time, and one where it cost you time.
-3. Which parts of the product can you explain line by line? Which parts can't you, and why?
-4. Your personal rules for using coding agents from now on (3–5 rules).
+## Final reflection (Session 10)
+1. **How my way of working with the agent changed from Session 1 to Session 9:** I started by checking basic Git hygiene (`git status`, `.gitignore`), and by Session 7 I was using systematic security audits (Semgrep, `npm audit`, and targeted CWE prompts) to catch real vulnerabilities in AI-generated code rather than assuming agent output is safe by default.
+2. **Where the agent saved time vs. cost time:** It helped implement 5 clean security fixes (removing fallback `JWT_SECRET`, CORS restriction, security headers, 401 token rejection, and pinning GitHub Actions to 40-char SHAs) plus regression tests quickly. It cost time when `npm audit` flagged upstream dev-only Prisma advisories that required manual triage and careful justification rather than blindly running `npm audit fix --force`.
+3. **Parts I can explain line by line vs. where I need more care:** I can explain `server/src/middleware/auth.ts`, `server/src/app.ts` (CORS, headers, JSON error handling), `server/tests/security.test.ts`, `.github/workflows/ci.yml` Semgrep pinning, and `docs/security-report.md` line by line. I need to consult `client/src/styles/tokens.css` for detailed CSS layout tweaks.
+4. **My personal rules for coding agents from now on:**
+   - Never suppress security warnings (`// nosemgrep`)—fix the root cause and add a regression test.
+   - Always check server-side ownership, secret handling, and CORS manually on every auth/API PR.
+   - Pin third-party CI actions to immutable commit SHAs.
+   - Inspect `git status` before every commit so `.env`, `*.db`, and build caches never leak.

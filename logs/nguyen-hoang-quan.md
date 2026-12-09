@@ -21,8 +21,12 @@
 
 ---
 
-## Final reflection (Session 10, ~1 page)
-1. How did your way of working with the agent change from Session 1 to Session 9?
-2. One situation where the agent saved you a lot of time, and one where it cost you time.
-3. Which parts of the product can you explain line by line? Which parts can't you, and why?
-4. Your personal rules for using coding agents from now on (3–5 rules).
+## Final reflection (Session 10)
+1. **How my way of working with the agent changed from Session 1 to Session 9:** As Reviewer and later QA/Test lead, I learned to separate what AI reviews well (missing status codes, Zod checks, edge-case tests) from what humans must review (UX flows, WCAG AA contrast, PRD scope, and cross-component state).
+2. **Where the agent saved time vs. cost time:** Refactoring the entire UI onto `client/src/styles/tokens.css` with responsive 375 px rules and top 5 accessibility fixes was dramatically faster with the agent. It cost time when AI review suggested out-of-scope additions (like Redis caching) and when initial CSS used `opacity` on resolved cards, hurting text contrast.
+3. **Parts I can explain line by line vs. where I need more care:** I can explain `client/src/styles/tokens.css`, `client/src/styles.css`, the accessibility attributes in `client/src/App.tsx`, and our Lab 08 review heuristics in `docs/review-comparison.md` line by line. I rely on our backend teammates' tests for Prisma migration internals.
+4. **My personal rules for coding agents from now on:**
+   - Keep PRs small (< 400 lines) so every reviewer can genuinely read every line.
+   - Always audit UI changes at 375 px width and with keyboard-only `Tab` navigation.
+   - Use semantic design tokens instead of ad-hoc colors or opacity hacks.
+   - Verify every AI review suggestion against `docs/PRD.md` before accepting it.

@@ -21,8 +21,12 @@
 
 ---
 
-## Final reflection (Session 10, ~1 page)
-1. How did your way of working with the agent change from Session 1 to Session 9?
-2. One situation where the agent saved you a lot of time, and one where it cost you time.
-3. Which parts of the product can you explain line by line? Which parts can't you, and why?
-4. Your personal rules for using coding agents from now on (3–5 rules).
+## Final reflection (Session 10)
+1. **How my way of working with the agent changed from Session 1 to Session 9:** Shifting to test-first (TDD) in Session 4 completely changed my workflow. Instead of asking the agent to write both code and tests together (which produced weak assertions like `toBeDefined()`), I learned to commit strict failing acceptance tests first and forbid the agent from modifying them.
+2. **Where the agent saved time vs. cost time:** Setting up Vitest + Supertest + React Testing Library + Playwright + GitHub Actions CI took minutes instead of a full afternoon. It cost time when I had to audit and strengthen weak tests and catch conflicting UI filter states (*Hide resolved* vs. status dropdown) in US-04.
+3. **Parts I can explain line by line vs. where I need more care:** I can explain all test files (`server/tests/auth.test.ts`, `posts.test.ts`, `comments.test.ts`, `security.test.ts`, `health.test.ts`, `client/src/App.test.tsx`, `e2e/posts.spec.ts`), `.github/workflows/ci.yml`, and US-04 status toggling line by line. I rely on our runbook for Render/Neon dashboard operations.
+4. **My personal rules for coding agents from now on:**
+   - Commit failing tests before implementation for every core feature.
+   - Reject weak assertions (`toBeDefined()`, happy-path-only tests) during PR review.
+   - Use role-based locators (`getByRole`, `getByLabel`) in E2E tests so UI styling refactors don't break tests.
+   - Keep CI checks required on `main`.
