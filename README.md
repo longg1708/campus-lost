@@ -70,3 +70,14 @@ A full-stack web application built by **Team 10 (Nhóm 10)** for Course 4 (*The 
 - [Problem Statement](docs/problem-statement.md)
 - [Product Requirements Document (PRD)](docs/PRD.md)
 - [Agent Context (CLAUDE.md)](CLAUDE.md)
+- [Agent Automations](docs/automations.md)
+- [Security Report](docs/security-report.md)
+- [Review Comparison Report](docs/review-comparison.md)
+- [Bug Hunt Notes](docs/bug-hunt.md)
+- [Production Runbook](docs/runbook.md)
+- [Incident Drill Postmortem](docs/postmortem-drill.md)
+
+## Production URLs (Session 9)
+- **Frontend (Vercel):** `https://<your-vercel-app>.vercel.app` *(update after deploy)*
+- **Backend (Render):** `https://<your-render-service>.onrender.com` *(update after deploy)*
+- **Health check:** `https://<your-render-service>.onrender.com/health`

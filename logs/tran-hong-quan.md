@@ -19,6 +19,14 @@
 - **What was wrong / what I changed:** Made sure `Comment` uses `onDelete: Cascade` on the `Post` relation so deleting a post does not fail with a foreign-key constraint error when comments exist.
 - **What I learned:** Restricting subagent tools (least privilege) and capping retry loops are essential guardrails when automating coding workflows.
 
+### 2026-12-09 – Lab 09: Production Readiness, Logging, Health Check & Runbook
+- **Goal:** Prepare CampusLost for free-tier deployment (Vercel + Render + Neon PostgreSQL), add `GET /health` with DB connectivity check, add structured JSON request/error logging (`level: 30/40/50` + `requestId`), fail-fast env validation, and write `docs/runbook.md` and `docs/postmortem-drill.md`.
+- **Key prompt(s):** *"Add GET /health checking DB connectivity (200 or 503), structured JSON logging with requestId (stack trace on server only), fail-fast env check, VITE_API_URL support, and PostgreSQL schema for Render deploy without breaking SQLite CI tests."*
+- **What the agent did:** Added `server/src/logger.ts`, `server/src/env.ts`, `server/prisma/schema.postgresql.prisma`, updated `server/src/app.ts`, `server/src/index.ts`, `client/src/api.ts`, added `server/tests/health.test.ts`, and wrote `docs/runbook.md` and `docs/postmortem-drill.md`.
+- **What I checked:** Ran `npm run build` and `npm test` (27/27 passing), verified `/health` checks `SELECT 1` and returns `X-Request-Id`, and confirmed client receives `{ error, requestId }` without stack traces.
+- **What was wrong / what I changed:** Adding `requestId` to the `400` malformed-JSON response broke an existing exact `toEqual` assertion in `server/tests/security.test.ts`; updated it to `toMatchObject` asserting both `error` and `requestId`.
+- **What I learned:** Keeping a dedicated PostgreSQL Prisma schema (`schema.postgresql.prisma`) lets production run on Neon/Render while local development and GitHub Actions CI stay fast and zero-config on SQLite.
+
 ---
 
 ## Final reflection (Session 10, ~1 page)

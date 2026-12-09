@@ -1,0 +1,42 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  name         String
+  createdAt    DateTime @default(now())
+  posts        Post[]
+}
+
+model Post {
+  id          Int       @id @default(autoincrement())
+  title       String
+  type        String    // "lost" | "found"
+  category    String
+  location    String
+  description String    @default("")
+  contactInfo String    @default("")
+  status      String    @default("open") // "open" | "resolved"
+  ownerId     Int?
+  owner       User?     @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  comments    Comment[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Comment {
+  id         Int      @id @default(autoincrement())
+  postId     Int
+  post       Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorName String   @default("Student")
+  content    String
+  createdAt  DateTime @default(now())
+}
