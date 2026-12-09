@@ -34,7 +34,10 @@ describe("Lab 07 Security Regression Tests", () => {
       .set("Content-Type", "application/json")
       .send("{bad-json");
     expect(res.status).toBe(400);
-    expect(res.body).toEqual({ error: "Invalid JSON payload" });
+    expect(res.body).toMatchObject({
+      error: "Invalid JSON payload",
+      requestId: expect.any(String)
+    });
     expect(JSON.stringify(res.body)).not.toMatch(/at\s+\w+/);
   });
 });
