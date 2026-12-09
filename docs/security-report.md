@@ -3,21 +3,23 @@
 ## 1. Scans run
 | Tool | Command | Date | # findings |
 |------|---------|------|-----------|
-| Semgrep | `semgrep scan --config auto` (also configured in GitHub Actions CI `security` job) | 2026-12-09 | 0 critical (automated in CI) |
-| npm audit | `npm audit --omit=dev --audit-level=high` / `npm audit --workspaces` | 2026-12-09 | 0 high in prod deps (dev-only transitive warnings triaged below) |
-| Manual / agent review | Custom security review prompt (Lab 07 Part A) | 2026-12-09 | 5 (4 real issues fixed, 1 false positive justified) |
+| Semgrep | `semgrep scan --config auto --error` (GitHub Actions CI `security` job, 261 rules on 49 files) | 2026-12-09 | 3 blocking (mutable GitHub Action tags in `ci.yml` → fixed to 0; 0 findings in `server/` & `client/`) |
+| npm audit | `npm audit --omit=dev --audit-level=high` | 2026-12-09 | 5 high (`deepmerge-ts`/`effect` via `prisma` CLI, `zod` `GHSA-mrhx-c7xc-m3w5` — triaged & mitigated below) |
+| Manual / agent review | Custom security review prompt (Lab 07 Part A) | 2026-12-09 | 4 real issues fixed at root cause |
 
 ## 2. Findings overview
-- **Categories found:** Hardcoded fallback secret (`CWE-798`), wildcard CORS & missing security headers (`CWE-942` / `CWE-693`), silently ignored invalid Bearer tokens (`CWE-287`), unhandled JSON parse error handling (`CWE-209`), and dev-only dependency advisories.
+- **Categories found:** Supply-chain mutable CI tags (`Semgrep`), hardcoded fallback secret (`CWE-798`), wildcard CORS & missing security headers (`CWE-942` / `CWE-693`), silently ignored invalid Bearer tokens (`CWE-287`), unhandled JSON parse error handling (`CWE-209`), and upstream dependency advisories (`npm audit`).
 
 ### Triage table
 | Source | Finding | File:line | Real issue? | Severity | Decision |
 |--------|---------|-----------|-------------|----------|----------|
+| Semgrep | Mutable GitHub Action tags (`actions/checkout@v4`, `actions/setup-node@v4`) | `.github/workflows/ci.yml:12,13,39` | Yes | HIGH | Fix now — pin to immutable 40-char commit SHAs (Fix 5) |
 | Agent review | Hardcoded fallback JWT secret `"campus-lost-local-dev-secret"` | `server/src/middleware/auth.ts:15` | Yes | HIGH | Fix now (Fix 1) |
 | Agent review | Wildcard `cors()`, `X-Powered-By` enabled, missing security headers & body limit | `server/src/app.ts:7-8` | Yes | MED | Fix now (Fix 2) |
 | Agent review | Invalid/expired Bearer token silently ignored in `optionalAuth` | `server/src/middleware/auth.ts:29-31` | Yes | MED | Fix now (Fix 3) |
 | Agent review | Malformed JSON body hits 500 handler instead of clean 400 | `server/src/app.ts:17-20` | Yes | LOW | Fix now (Fix 4) |
-| npm audit | Transitive advisories in dev-only build/test tooling | `package-lock.json` | False positive (for runtime) | LOW | Ignore in prod (`--omit=dev`) because dev dependencies are never shipped to the production server |
+| npm audit | `deepmerge-ts` & `effect` via `prisma` CLI (`@prisma/config`) | `package-lock.json` | False positive (for runtime) | LOW | Ignore in prod — `prisma` CLI is only used at build/migration time, never executed on user input |
+| npm audit | `zod < 4.6.6` (`GHSA-mrhx-c7xc-m3w5`: memory exhaustion on oversized collections) | `server/package.json` | Mitigated | MED | Defer breaking v3→v4 upgrade; mitigated by `express.json({ limit: "100kb" })` (Fix 2) and strict `.max()` bounds on all fields |
 
 ### Mandatory 5 manual checks (Lab 07 Part B)
 1. **Broken access control:** Verified in `server/src/routes/posts.ts` and `server/tests/auth.test.ts` — User B attempting `PUT`/`PATCH`/`DELETE` on User A's post receives `403 Forbidden`.
@@ -117,6 +119,21 @@
 - **Why this fixes the root cause:** Explicitly catches JSON body-parser syntax errors as `400` and guarantees no stack traces are leaked to clients.
 - **How the agent was used / what you had to correct:** Added regression test checking both status `400` and absence of stack trace patterns in response JSON.
 - **Re-scan result:** Verified by `returns 400 without leaking stack traces on malformed JSON` in `server/tests/security.test.ts` (PASS).
+
+### Fix 5 – Pin GitHub Actions to immutable 40-character commit SHAs (Semgrep finding)
+- **File / lines:** `.github/workflows/ci.yml:12,13,41`
+- **Rule / category:** Supply Chain Security (`yaml.github-actions.security.github-actions-mutable-action-tag`)
+- **Risk (what an attacker could do):** Mutable tags (`@v4`) can be repointed if an upstream action repo is compromised, injecting malicious code into CI.
+- **Change (before → after):**
+```diff
+- - uses: actions/checkout@v4
+- - uses: actions/setup-node@v4
++ - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
++ - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+```
+- **Why this fixes the root cause:** Pins CI steps to exact audited commit hashes instead of mutable version tags.
+- **How the agent was used / what you had to correct:** Verified the exact official commit SHAs for `actions/checkout@v4.2.2` and `actions/setup-node@v4.4.0` before pinning.
+- **Re-scan result:** Re-ran Semgrep in GitHub Actions (`semgrep scan --config auto --error`) → **0 findings (PASS)**.
 
 ## 4. Prevention
 - **Security scan added to CI:** [.github/workflows/ci.yml](../.github/workflows/ci.yml) — added `npm audit --omit=dev --audit-level=high` in the `test` job and a dedicated `security` job running `semgrep scan --config auto --error` inside `semgrep/semgrep`.
