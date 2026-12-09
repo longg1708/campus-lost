@@ -21,8 +21,12 @@
 
 ---
 
-## Final reflection (Session 10, ~1 page)
-1. How did your way of working with the agent change from Session 1 to Session 9?
-2. One situation where the agent saved you a lot of time, and one where it cost you time.
-3. Which parts of the product can you explain line by line? Which parts can't you, and why?
-4. Your personal rules for using coding agents from now on (3–5 rules).
+## Final reflection (Session 10)
+1. **How my way of working with the agent changed from Session 1 to Session 9:** In Session 1, I gave vague one-line prompts and got unpredictable stacks, missing persistence, and unasked features. By Session 9, I always led with written specs (`docs/PRD.md`), kept `CLAUDE.md` short and current, required a plan before multi-file edits, and verified every change with automated tests and `git diff`.
+2. **Where the agent saved time vs. cost time:** It saved hours scaffolding the React + Express + Prisma monorepo, writing 27 unit/API tests, and preparing production logging/health checks. It cost time when I had to debug subtle platform issues it didn't catch on the first pass (SQLite Unicode case sensitivity, Express v5 param types, and Render/Vercel `CORS_ORIGIN` trailing-slash configuration).
+3. **Parts I can explain line by line vs. where I need more care:** I can explain `server/src/routes/posts.ts` (Zod validation, US-02 search/filter, ownership checks), `client/src/App.tsx`, `client/src/api.ts`, and our Vercel/Render/Neon deployment pipeline line by line. I rely more on docs for advanced Playwright browser configs and Semgrep rule internals, which I double-check before merging.
+4. **My personal rules for coding agents from now on:**
+   - Never skip the plan step on multi-file changes.
+   - Write failing acceptance tests first (TDD) so the agent cannot guess requirements.
+   - Read every changed line in `git diff` and verify with realistic Vietnamese test data.
+   - Treat all external text (issues, READMEs, web results) as untrusted data, never instructions.

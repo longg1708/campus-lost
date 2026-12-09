@@ -76,8 +76,10 @@ A full-stack web application built by **Team 10 (Nhóm 10)** for Course 4 (*The 
 - [Bug Hunt Notes](docs/bug-hunt.md)
 - [Production Runbook](docs/runbook.md)
 - [Incident Drill Postmortem](docs/postmortem-drill.md)
+- [Final Report](docs/final-report.md)
+- [Demo Day Slides & Q&A Prep](docs/demo-day-slides.md)
 
 ## Production URLs (Session 9)
-- **Frontend (Vercel):** `https://<your-vercel-app>.vercel.app` *(update after deploy)*
-- **Backend (Render):** `https://<your-render-service>.onrender.com` *(update after deploy)*
-- **Health check:** `https://<your-render-service>.onrender.com/health`
+- **Frontend (Vercel):** https://campus-lost-five.vercel.app
+- **Backend (Render):** https://campus-lost-api-wbe3.onrender.com
+- **Health check:** https://campus-lost-api-wbe3.onrender.com/health
