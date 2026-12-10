@@ -10,12 +10,13 @@
 |---|---|---|---|---|
 | **TC-AUTH-01** | Đăng ký tài khoản hợp lệ | `POST /api/auth/register` hoặc bấm **Register**: `name="Tiểu Long"`, `email="long@fpt.edu.vn"`, `password="password123"` | HTTP `201`; trả về `{ token, user: { id, email, name } }`; **không** trả về `passwordHash`; trong DB mật khẩu đã hash bcrypt (bắt đầu bằng `$2`); Header hiện `Signed in as Tiểu Long` | Automated (`auth.test.ts`) + UI |
 | **TC-AUTH-02** | Đăng ký với mật khẩu < 8 ký tự | `name="Short"`, `email="short@fpt.edu.vn"`, `password="123"` | HTTP `400` `{ "error": "Password must be at least 8 characters" }`; không tạo user; UI hiện cảnh báo đỏ | Automated (`auth.test.ts`) + UI |
-| **TC-AUTH-03** | Đăng ký với email sai định dạng | `name="Test"`, `email="khong-phai-email"`, `password="password123"` | HTTP `400` `{ "error": "Invalid email address" }` | API + UI |
+| **TC-AUTH-03** | Đăng ký / Đăng nhập với email không phải `@fpt.edu.vn` | `name="Test"`, `email="student@gmail.com"`, `password="password123"` | HTTP `400` `{ "error": "Email must be an @fpt.edu.vn address" }`; UI báo lỗi ngay trong modal | Automated (`auth.test.ts`) + UI |
+| **TC-AUTH-03b** | Nhấp chuột ra ngoài popup Register/Sign In khi đang gõ dở | Gõ dở Name/Email/Password → bấm ra ngoài nền mờ hoặc nhấn `Esc` → mở lại modal | Popup đóng không đẩy layout; mở lại vẫn **giữ nguyên** toàn bộ thông tin đang nhập dở | Manual UI |
 | **TC-AUTH-04** | Đăng ký trùng email đã tồn tại | Gửi lại `email="long@fpt.edu.vn"` đã có trong DB | HTTP `409` `{ "error": "Email is already registered" }` | Automated (`auth.test.ts`) + UI |
 | **TC-AUTH-05** | Đăng nhập đúng thông tin | `POST /api/auth/login` hoặc bấm **Sign In**: `email="long@fpt.edu.vn"`, `password="password123"` | HTTP `200` `{ token, user }`; lưu vào `localStorage`; bấm **F5** vẫn giữ trạng thái đăng nhập | Automated (`auth.test.ts`) + UI |
 | **TC-AUTH-06** | Đăng nhập sai mật khẩu / sai email | `email="long@fpt.edu.vn"`, `password="wrongpassword"` | HTTP `401` `{ "error": "Invalid email or password" }` | Automated (`auth.test.ts`) + UI |
 | **TC-AUTH-07** | Gửi Bearer Token giả mạo hoặc hết hạn | Header `Authorization: Bearer tampered.jwt.token` trên bất kỳ route `/api/posts` | HTTP `401` `{ "error": "Invalid or expired token" }` | Automated (`security.test.ts`) |
-| **TC-AUTH-08** | User B sửa / đổi trạng thái / xóa bài của User A | User A đăng nhập tạo bài #1 → Logout → User B đăng nhập và gửi `PUT`, `PATCH /status`, hoặc `DELETE /api/posts/1` | HTTP **`403 Forbidden`** `{ "error": "Forbidden: you do not own this post" }`; bài #1 trong DB giữ nguyên không thay đổi; UI hiện cảnh báo đỏ | Automated (`auth.test.ts`) + UI |
+| **TC-AUTH-08** | User B bấm Edit / Delete / Mark as Resolved trên bài của User A | User A đăng nhập tạo bài #1 → Logout → User B đăng nhập và bấm **Edit**, **Delete**, hoặc **Mark as Resolved** trên bài #1 | **Chặn ngay khi bấm nút** (KHÔNG mở form Edit, KHÔNG hiện modal xác nhận xóa), hiện **Toast đỏ nổi góc dưới phải** (`Forbidden: you do not have permission...`); gọi API trực tiếp cũng bị server chặn `403 Forbidden` | Automated (`auth.test.ts`) + UI |
 | **TC-AUTH-09** | User A sửa & xóa bài của chính mình | User A đăng nhập và gửi `PUT /api/posts/1` rồi `DELETE /api/posts/1` | `PUT` trả `200` cập nhật thành công; `DELETE` trả `204` xóa bài thành công | Automated (`auth.test.ts`) + UI |
 | **TC-AUTH-10** | Đăng xuất (Logout) | Đang đăng nhập → bấm nút **Logout** trên Header | Xóa session khỏi `localStorage`; Header hiện lại 2 nút **Sign In** & **Register** | Manual UI |
 
@@ -33,7 +34,7 @@
 | **TC-POST-06** | Xem chi tiết 1 bài không tồn tại | `GET /api/posts/999999` | HTTP `404` `{ "error": "Post not found" }` | Automated (`posts.test.ts`) |
 | **TC-POST-07** | Gửi ID không phải số nguyên dương | `GET /api/posts/abc` hoặc `DELETE /api/posts/-1` | HTTP `400` `{ "error": "Invalid post ID" }` | API |
 | **TC-POST-08** | Chỉnh sửa bài đăng (Edit) | Bấm **Edit** trên 1 bài → đổi `location="Phòng 306"` → bấm **Save Changes** (`PUT /api/posts/:id`) | HTTP `200`; thẻ bài cập nhật ngay `Location: Phòng 306`; **F5** vẫn giữ dữ liệu mới | Automated (`auth.test.ts`) + UI |
-| **TC-POST-09** | Xóa bài đăng (Delete) | Bấm **Delete** → xác nhận `OK` (`DELETE /api/posts/:id`) | HTTP `204`; bài biến mất khỏi danh sách; `GET /api/posts/:id` trả `404`; Stats Bar tự trừ 1 | Automated (`posts.test.ts`, `e2e/posts.spec.ts`) + UI |
+| **TC-POST-09** | Xóa bài đăng (Delete – Custom Modal, không dùng `alert/confirm`) | Bấm **Delete** → hiện **Modal xác nhận** → bấm **Confirm Delete** (`DELETE /api/posts/:id`) | HTTP `204`; bài biến mất khỏi danh sách; hiện Toast xanh `"Post deleted successfully."`; `GET /api/posts/:id` trả `404`; Stats Bar tự trừ 1 | Automated (`posts.test.ts`, `e2e/posts.spec.ts`) + UI |
 
 ---
 

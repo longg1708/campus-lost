@@ -427,6 +427,59 @@ button {
   border-color: var(--color-danger-border);
 }
 
+.btn-danger-solid {
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+  color: var(--color-surface);
+}
+
+.modal-card-sm {
+  max-width: 400px;
+}
+
+/* Floating Fixed Toast Notification (always visible regardless of scroll) */
+.toast {
+  position: fixed;
+  bottom: var(--space-6);
+  right: var(--space-6);
+  z-index: 300;
+  max-width: 420px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--font-small);
+  font-weight: 600;
+}
+
+.toast-error {
+  background: var(--color-danger);
+  color: var(--color-surface);
+}
+
+.toast-success {
+  background: var(--color-accent);
+  color: var(--color-surface);
+}
+
+.toast-text {
+  line-height: 1.4;
+}
+
+.toast-close {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: var(--color-surface);
+  min-height: 28px;
+  width: 28px;
+  padding: 0;
+  border-radius: var(--radius-pill);
+  flex-shrink: 0;
+}
+
 .btn-resolve {
   color: var(--color-accent);
   border-color: var(--color-success-border);
@@ -754,5 +807,12 @@ button {
 
   .post-grid {
     grid-template-columns: 1fr;
+  }
+
+  .toast {
+    left: var(--space-3);
+    right: var(--space-3);
+    bottom: var(--space-3);
+    max-width: none;
   }
 }

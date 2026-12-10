@@ -25,6 +25,11 @@ const EMPTY_FORM: PostInput = {
   contactInfo: ""
 };
 
+interface ToastMessage {
+  type: "success" | "error";
+  text: string;
+}
+
 function loadSession(): AuthSession | null {
   try {
     const raw = localStorage.getItem(AUTH_STORAGE_KEY);
@@ -41,6 +46,7 @@ export default function App() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [form, setForm] = useState<PostInput>(EMPTY_FORM);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [pendingDeletePost, setPendingDeletePost] = useState<Post | null>(null);
   const [filters, setFilters] = useState<PostFilters>({ q: "", type: "", status: "" });
   const [hideResolved, setHideResolved] = useState(false);
   const [openCommentsPostId, setOpenCommentsPostId] = useState<number | null>(null);
@@ -49,10 +55,41 @@ export default function App() {
   const [openMatchesPostId, setOpenMatchesPostId] = useState<number | null>(null);
   const [matchesByPost, setMatchesByPost] = useState<Record<number, MatchResult[]>>({});
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  const notify = useCallback((type: "success" | "error", text: string) => {
+    setToast({ type, text });
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  useEffect(() => {
+    if (!pendingDeletePost) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setPendingDeletePost(null);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [pendingDeletePost]);
+
+  function canModifyPost(post: Post): boolean {
+    if (post.ownerId == null) return true;
+    return session?.user.id === post.ownerId;
+  }
+
+  function showForbiddenToast(post: Post, actionLabel: string) {
+    const ownerLabel = post.owner?.name ? ` (owned by ${post.owner.name})` : "";
+    notify("error", `Forbidden: you do not have permission to ${actionLabel} this post${ownerLabel}.`);
+  }
 
   function handleAuthChange(next: AuthSession | null) {
     setSession(next);
+    setEditingId(null);
+    setPendingDeletePost(null);
     try {
       if (next) {
         localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(next));
@@ -64,21 +101,24 @@ export default function App() {
     }
   }
 
-  const load = useCallback(async (activeFilters: PostFilters, shouldHideResolved: boolean) => {
-    try {
-      setLoading(true);
-      const effectiveFilters: PostFilters = {
-        ...activeFilters,
-        status: shouldHideResolved ? "open" : activeFilters.status
-      };
-      const data = await fetchPosts(effectiveFilters);
-      setPosts(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load posts");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const load = useCallback(
+    async (activeFilters: PostFilters, shouldHideResolved: boolean) => {
+      try {
+        setLoading(true);
+        const effectiveFilters: PostFilters = {
+          ...activeFilters,
+          status: shouldHideResolved ? "open" : activeFilters.status
+        };
+        const data = await fetchPosts(effectiveFilters);
+        setPosts(data);
+      } catch (err) {
+        notify("error", err instanceof Error ? err.message : "Failed to load posts");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [notify]
+  );
 
   useEffect(() => {
     void load(filters, hideResolved);
@@ -86,24 +126,29 @@ export default function App() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    setError(null);
     const token = session?.token ?? null;
     try {
       if (editingId !== null) {
         const updated = await updatePost(editingId, form, token);
         setPosts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
         setEditingId(null);
+        notify("success", "Post updated successfully.");
       } else {
         const created = await createPost(form, token);
         setPosts((prev) => [created, ...prev]);
+        notify("success", "Post created successfully.");
       }
       setForm(EMPTY_FORM);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      notify("error", err instanceof Error ? err.message : "Something went wrong");
     }
   }
 
   function startEdit(post: Post) {
+    if (!canModifyPost(post)) {
+      showForbiddenToast(post, "edit");
+      return;
+    }
     setEditingId(post.id);
     setForm({
       title: post.title,
@@ -113,19 +158,20 @@ export default function App() {
       description: post.description,
       contactInfo: post.contactInfo
     });
-    setError(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function cancelEdit() {
     setEditingId(null);
     setForm(EMPTY_FORM);
-    setError(null);
   }
 
   async function handleToggleStatus(post: Post) {
+    if (!canModifyPost(post)) {
+      showForbiddenToast(post, "update status of");
+      return;
+    }
     const nextStatus: PostStatus = post.status === "open" ? "resolved" : "open";
-    setError(null);
     try {
       const updated = await updatePostStatus(post.id, nextStatus, session?.token ?? null);
       setPosts((prev) => {
@@ -134,8 +180,34 @@ export default function App() {
         }
         return prev.map((p) => (p.id === updated.id ? updated : p));
       });
+      notify(
+        "success",
+        updated.status === "resolved" ? "Post marked as Resolved." : "Post reopened."
+      );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update post status");
+      notify("error", err instanceof Error ? err.message : "Failed to update post status");
+    }
+  }
+
+  function requestDelete(post: Post) {
+    if (!canModifyPost(post)) {
+      showForbiddenToast(post, "delete");
+      return;
+    }
+    setPendingDeletePost(post);
+  }
+
+  async function confirmDeletePost() {
+    if (!pendingDeletePost) return;
+    const target = pendingDeletePost;
+    setPendingDeletePost(null);
+    try {
+      await deletePost(target.id, session?.token ?? null);
+      setPosts((prev) => prev.filter((p) => p.id !== target.id));
+      if (editingId === target.id) cancelEdit();
+      notify("success", "Post deleted successfully.");
+    } catch (err) {
+      notify("error", err instanceof Error ? err.message : "Failed to delete post");
     }
   }
 
@@ -146,18 +218,16 @@ export default function App() {
     }
     setOpenCommentsPostId(postId);
     setCommentDraft("");
-    setError(null);
     try {
       const list = await fetchComments(postId);
       setCommentsByPost((prev) => ({ ...prev, [postId]: list }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load comments");
+      notify("error", err instanceof Error ? err.message : "Failed to load comments");
     }
   }
 
   async function handleAddComment(e: FormEvent, postId: number) {
     e.preventDefault();
-    setError(null);
     try {
       const created = await createComment(
         postId,
@@ -170,21 +240,22 @@ export default function App() {
         [postId]: [...(prev[postId] ?? []), created]
       }));
       setCommentDraft("");
+      notify("success", "Comment added.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to post comment");
+      notify("error", err instanceof Error ? err.message : "Failed to post comment");
     }
   }
 
   async function handleDeleteComment(postId: number, commentId: number) {
-    setError(null);
     try {
       await deleteComment(postId, commentId);
       setCommentsByPost((prev) => ({
         ...prev,
         [postId]: (prev[postId] ?? []).filter((c) => c.id !== commentId)
       }));
+      notify("success", "Comment deleted.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to delete comment");
+      notify("error", err instanceof Error ? err.message : "Failed to delete comment");
     }
   }
 
@@ -194,24 +265,11 @@ export default function App() {
       return;
     }
     setOpenMatchesPostId(postId);
-    setError(null);
     try {
       const matches = await fetchMatches(postId);
       setMatchesByPost((prev) => ({ ...prev, [postId]: matches }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to find matches");
-    }
-  }
-
-  async function handleDelete(id: number) {
-    if (!window.confirm("Delete this post?")) return;
-    setError(null);
-    try {
-      await deletePost(id, session?.token ?? null);
-      setPosts((prev) => prev.filter((p) => p.id !== id));
-      if (editingId === id) cancelEdit();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to delete post");
+      notify("error", err instanceof Error ? err.message : "Failed to find matches");
     }
   }
 
@@ -237,7 +295,7 @@ export default function App() {
               <p className="subtitle">Campus Lost &amp; Found Board</p>
             </div>
           </div>
-          <AuthBar session={session} onAuthChange={handleAuthChange} />
+          <AuthBar session={session} onAuthChange={handleAuthChange} onNotify={notify} />
         </div>
       </header>
 
@@ -261,20 +319,6 @@ export default function App() {
           </div>
         </section>
 
-        {error && (
-          <div className="error-banner" role="alert">
-            <span>{error}</span>
-            <button
-              type="button"
-              className="banner-close"
-              aria-label="Dismiss error"
-              onClick={() => setError(null)}
-            >
-              ×
-            </button>
-          </div>
-        )}
-
         <div className="workspace-grid">
           <aside className="sidebar">
             <section className="card form-card" aria-labelledby="post-form-heading">
@@ -285,7 +329,7 @@ export default function App() {
                 <p className="card-hint">
                   {session
                     ? `Posting as ${session.user.name} (owner-protected)`
-                    : "Sign in to lock edits & deletes to your account"}
+                    : "Sign in with @fpt.edu.vn to lock edits & deletes to your account"}
                 </p>
               </div>
 
@@ -515,7 +559,7 @@ export default function App() {
                         <button
                           type="button"
                           className="btn-danger"
-                          onClick={() => handleDelete(post.id)}
+                          onClick={() => requestDelete(post)}
                         >
                           Delete
                         </button>
@@ -589,6 +633,68 @@ export default function App() {
           </section>
         </div>
       </main>
+
+      {pendingDeletePost && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPendingDeletePost(null);
+          }}
+        >
+          <div className="modal-card modal-card-sm">
+            <div className="modal-header">
+              <div>
+                <h2 id="delete-modal-title">Delete Post?</h2>
+                <p className="modal-subtitle">
+                  Are you sure you want to permanently delete{" "}
+                  <strong>&ldquo;{pendingDeletePost.title}&rdquo;</strong>? This cannot be undone.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="modal-close"
+                aria-label="Close delete dialog"
+                onClick={() => setPendingDeletePost(null)}
+              >
+                ×
+              </button>
+            </div>
+            <div className="actions">
+              <button
+                type="button"
+                className="btn-secondary btn-full"
+                onClick={() => setPendingDeletePost(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn-danger-solid btn-full"
+                onClick={() => void confirmDeletePost()}
+              >
+                Confirm Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {toast && (
+        <div className={`toast toast-${toast.type}`} role="alert" aria-live="assertive">
+          <span className="toast-text">{toast.text}</span>
+          <button
+            type="button"
+            className="toast-close"
+            aria-label="Dismiss notification"
+            onClick={() => setToast(null)}
+          >
+            ×
+          </button>
+        </div>
+      )}
     </div>
   );
 }

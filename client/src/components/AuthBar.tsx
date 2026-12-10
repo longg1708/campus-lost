@@ -5,9 +5,10 @@ import { AuthSession } from "../types";
 interface AuthBarProps {
   session: AuthSession | null;
   onAuthChange: (session: AuthSession | null) => void;
+  onNotify?: (type: "success" | "error", message: string) => void;
 }
 
-export function AuthBar({ session, onAuthChange }: AuthBarProps) {
+export function AuthBar({ session, onAuthChange, onNotify }: AuthBarProps) {
   const [mode, setMode] = useState<"closed" | "login" | "register">("closed");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -15,7 +16,12 @@ export function AuthBar({ session, onAuthChange }: AuthBarProps) {
   const [authError, setAuthError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  function closeModal() {
+  // Preserve typed values if the user accidentally clicks outside or presses Escape
+  function dismissModal() {
+    setMode("closed");
+  }
+
+  function clearAndCloseModal() {
     setName("");
     setEmail("");
     setPassword("");
@@ -26,7 +32,7 @@ export function AuthBar({ session, onAuthChange }: AuthBarProps) {
   useEffect(() => {
     if (mode === "closed") return;
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") closeModal();
+      if (e.key === "Escape") dismissModal();
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -35,14 +41,37 @@ export function AuthBar({ session, onAuthChange }: AuthBarProps) {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setAuthError(null);
+
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail.endsWith("@fpt.edu.vn")) {
+      setAuthError("Email must be an @fpt.edu.vn address (e.g. longde191106@fpt.edu.vn).");
+      return;
+    }
+
+    if (mode === "register" && !name.trim()) {
+      setAuthError("Full name is required.");
+      return;
+    }
+
+    if (mode === "register" && password.length < 8) {
+      setAuthError("Password must be at least 8 characters.");
+      return;
+    }
+
     setSubmitting(true);
     try {
       const nextSession =
         mode === "register"
-          ? await registerUser(name, email, password)
-          : await loginUser(email, password);
+          ? await registerUser(name.trim(), normalizedEmail, password)
+          : await loginUser(normalizedEmail, password);
       onAuthChange(nextSession);
-      closeModal();
+      onNotify?.(
+        "success",
+        mode === "register"
+          ? `Welcome, ${nextSession.user.name}! Account created.`
+          : `Signed in as ${nextSession.user.name}.`
+      );
+      clearAndCloseModal();
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : "Authentication failed");
     } finally {
@@ -62,7 +91,14 @@ export function AuthBar({ session, onAuthChange }: AuthBarProps) {
             Signed in as <strong>{session.user.name}</strong>
           </span>
         </div>
-        <button type="button" className="btn-secondary" onClick={() => onAuthChange(null)}>
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={() => {
+            onAuthChange(null);
+            onNotify?.("success", "Signed out successfully.");
+          }}
+        >
           Logout
         </button>
       </div>
@@ -101,7 +137,7 @@ export function AuthBar({ session, onAuthChange }: AuthBarProps) {
           aria-modal="true"
           aria-labelledby="auth-modal-title"
           onClick={(e) => {
-            if (e.target === e.currentTarget) closeModal();
+            if (e.target === e.currentTarget) dismissModal();
           }}
         >
           <div className="modal-card">
@@ -112,15 +148,15 @@ export function AuthBar({ session, onAuthChange }: AuthBarProps) {
                 </h2>
                 <p className="modal-subtitle">
                   {mode === "register"
-                    ? "Sign up to manage and protect your lost & found posts."
-                    : "Sign in to edit, resolve, or delete your own posts."}
+                    ? "Use your @fpt.edu.vn email to manage and protect your posts."
+                    : "Sign in with your @fpt.edu.vn email to manage your posts."}
                 </p>
               </div>
               <button
                 type="button"
                 className="modal-close"
                 aria-label="Close modal"
-                onClick={closeModal}
+                onClick={dismissModal}
               >
                 ×
               </button>
@@ -175,7 +211,7 @@ export function AuthBar({ session, onAuthChange }: AuthBarProps) {
               )}
 
               <div className="field">
-                <label htmlFor="auth-email">Email</label>
+                <label htmlFor="auth-email">FPT Email (@fpt.edu.vn)</label>
                 <input
                   id="auth-email"
                   type="email"

@@ -19,6 +19,23 @@ describe("US-03: Student Auth & Post Ownership", () => {
     expect(res.body.error).toMatch(/8/i);
   });
 
+  it("rejects registration and login for non-@fpt.edu.vn emails", async () => {
+    const reg = await request(app).post("/api/auth/register").send({
+      email: "student@gmail.com",
+      password: "password123",
+      name: "Gmail User"
+    });
+    expect(reg.status).toBe(400);
+    expect(reg.body.error).toMatch(/@fpt\.edu\.vn/i);
+
+    const login = await request(app).post("/api/auth/login").send({
+      email: "student@gmail.com",
+      password: "password123"
+    });
+    expect(login.status).toBe(400);
+    expect(login.body.error).toMatch(/@fpt\.edu\.vn/i);
+  });
+
   it("registers a student, hashes password with bcrypt, and never returns passwordHash", async () => {
     const res = await request(app).post("/api/auth/register").send({
       email: "long@fpt.edu.vn",
