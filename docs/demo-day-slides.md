@@ -16,8 +16,8 @@
 ### Slide 2 – Solution (0:45 – 1:15 | Presenter: Tống Viết Huy)
 - **One-sentence value prop:** A fast, structured, mobile-friendly campus board to post, search, smart-match, comment on, and resolve lost-and-found items in seconds.
 - **Core features (100% live on the web UI):**
-  - Live **Summary Stats Bar** (Total, Lost, Found, Resolved).
-  - **Student Register / Sign In / Logout** (`bcrypt` + JWT) with server-enforced `403` ownership protection.
+  - Balanced 2-column dashboard with live **Summary Stats Bar** (Total, Lost, Found, Resolved) & **4-per-page pagination**.
+  - **Student Register / Sign In / Logout Modal** enforcing **`@fpt.edu.vn`** emails (`bcrypt` + JWT), instant UI + server `403` ownership protection, and floating toast notifications (zero browser `alert/confirm`).
   - Full **CRUD Posts**, English + Vietnamese **Search & Filter**, *Mark as Resolved* + *Hide resolved*.
   - **Smart Match Lost ↔ Found** (`GET /api/posts/:id/matches`) suggesting opposite-type items by category & keywords.
   - Per-post **Comments** (add & delete) to coordinate pickup.
@@ -26,10 +26,10 @@
 ### Slide 3 – Live Demo (1:15 – 3:30 | Driver: Nguyễn Lê Tiểu Long)
 - **URL:** `https://campus-lost-five.vercel.app` *(open 10 minutes before demo so Render wakes up!)*
 - **Live flow (every step works directly on the UI):**
-  1. Click **Register** → sign up as User A → create a *Lost* post (`"Thẻ sinh viên DE191106"`, `ID Card`, `Thư viện tầng 2`) → stats bar updates live; F5 reload confirms Neon PostgreSQL persistence.
-  2. Click **Smart Match** on the Lost post → shows matching open *Found* posts with match reasons (`Same category`, `Matching keywords`).
+  1. Click **Register** → show `@fpt.edu.vn` email validation → sign up as User A → create a *Lost* post (`"Thẻ sinh viên DE191106"`, `ID Card`, `Thư viện tầng 2`) → stats bar updates live; F5 reload confirms Neon PostgreSQL persistence.
+  2. Click **Smart Match** on the Lost post → shows matching open *Found* posts with match reasons (`Same category`, `Matching keywords`) without stretching adjacent cards.
   3. Add a **Comment** under the post (shows signed-in author name) and delete a test comment.
-  4. Click **Logout** → **Register** as User B → try clicking **Delete** on User A's post → server returns **`403 Forbidden: you do not own this post`** in the UI alert!
+  4. Click **Logout** → **Register** as User B (`@fpt.edu.vn`) → try clicking **Edit** or **Delete** on User A's post → blocked immediately with a floating red **`Forbidden`** toast (and verified `403` on the server).
   5. Log back in as User A → click **Mark as Resolved** → toggle **Hide resolved** → show `https://campus-lost-api-wbe3.onrender.com/health` (`{"status":"ok","db":"ok"}`).
 - *(Backup: 2-minute screen recording ready in case Wi-Fi fails.)*
 
@@ -44,7 +44,7 @@
 - **What went wrong & how we caught it:** SQLite `LIKE` failed Vietnamese case-insensitive search (`"Thẻ"` vs `"thẻ"`); AI review produced 2 out-of-scope false positives (Redis); agent's 1st guess on Bug 5 missed `Object.assign(DEFAULT_TASK, ...)` mutation.
 
 ### Slide 6 – Quality: Tests, Security & Ops (5:15 – 6:15 | Presenters: Lê Văn Minh Nhật & Nguyễn Hoàng Quân)
-- **Testing & CI:** **31 unit/API tests + 1 Playwright E2E** passing; required `test` CI check on `main`.
+- **Testing & CI:** **32 unit/API tests + 1 Playwright E2E** (33 total) passing; required `test` CI check on `main`.
 - **Security (Lab 07):** 5 root-cause fixes (removed hardcoded JWT fallback, restricted CORS + security headers + 100 KB cap, 401 on tampered token, 400 on bad JSON, pinned GitHub Actions to 40-char SHAs → **Semgrep 0 findings**).
 - **Accessibility & Ops:** Design tokens (`tokens.css`), 375 px responsive, WCAG AA contrast, `/health` DB check, JSON logs (`level: 50`), 11-min Incident Drill postmortem.
 

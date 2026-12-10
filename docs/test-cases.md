@@ -1,6 +1,6 @@
 # Test Cases Specification – CampusLost (Team 10)
 
-> Tài liệu tổng hợp toàn bộ **Test Cases** (đầu vào, thao tác, đầu ra mong đợi) cho hệ thống **CampusLost** — dùng để kiểm thử thủ công trên bản live (`https://campus-lost-five.vercel.app`), kiểm thử API (`https://campus-lost-api-wbe3.onrender.com`), và đối chiếu với bộ test tự động (**31 Vitest unit/API tests + 1 Playwright E2E test**).
+> Tài liệu tổng hợp toàn bộ **Test Cases** (đầu vào, thao tác, đầu ra mong đợi) cho hệ thống **CampusLost** — dùng để kiểm thử thủ công trên bản live (`https://campus-lost-five.vercel.app`), kiểm thử API (`https://campus-lost-api-wbe3.onrender.com`), và đối chiếu với bộ test tự động (**32 Vitest unit/API tests + 1 Playwright E2E test**).
 
 ---
 
@@ -11,7 +11,7 @@
 | **TC-AUTH-01** | Đăng ký tài khoản hợp lệ | `POST /api/auth/register` hoặc bấm **Register**: `name="Tiểu Long"`, `email="long@fpt.edu.vn"`, `password="password123"` | HTTP `201`; trả về `{ token, user: { id, email, name } }`; **không** trả về `passwordHash`; trong DB mật khẩu đã hash bcrypt (bắt đầu bằng `$2`); Header hiện `Signed in as Tiểu Long` | Automated (`auth.test.ts`) + UI |
 | **TC-AUTH-02** | Đăng ký với mật khẩu < 8 ký tự | `name="Short"`, `email="short@fpt.edu.vn"`, `password="123"` | HTTP `400` `{ "error": "Password must be at least 8 characters" }`; không tạo user; UI hiện cảnh báo đỏ | Automated (`auth.test.ts`) + UI |
 | **TC-AUTH-03** | Đăng ký / Đăng nhập với email không phải `@fpt.edu.vn` | `name="Test"`, `email="student@gmail.com"`, `password="password123"` | HTTP `400` `{ "error": "Email must be an @fpt.edu.vn address" }`; UI báo lỗi ngay trong modal | Automated (`auth.test.ts`) + UI |
-| **TC-AUTH-03b** | Nhấp chuột ra ngoài popup Register/Sign In khi đang gõ dở | Gõ dở Name/Email/Password → bấm ra ngoài nền mờ hoặc nhấn `Esc` → mở lại modal | Popup đóng không đẩy layout; mở lại vẫn **giữ nguyên** toàn bộ thông tin đang nhập dở | Manual UI |
+| **TC-AUTH-03b** | Nhấp chuột ra ngoài popup Register/Sign In khi đang gõ dở | Gõ dở Name/Email/Password → bấm chuột ra ngoài vùng mờ bên ngoài popup | Popup **KHÔNG bị tắt** khi click nhầm ra ngoài; chỉ đóng khi bấm nút **`×`** (hoặc `Esc`), và mở lại vẫn **giữ nguyên** toàn bộ thông tin đang nhập dở | Manual UI |
 | **TC-AUTH-04** | Đăng ký trùng email đã tồn tại | Gửi lại `email="long@fpt.edu.vn"` đã có trong DB | HTTP `409` `{ "error": "Email is already registered" }` | Automated (`auth.test.ts`) + UI |
 | **TC-AUTH-05** | Đăng nhập đúng thông tin | `POST /api/auth/login` hoặc bấm **Sign In**: `email="long@fpt.edu.vn"`, `password="password123"` | HTTP `200` `{ token, user }`; lưu vào `localStorage`; bấm **F5** vẫn giữ trạng thái đăng nhập | Automated (`auth.test.ts`) + UI |
 | **TC-AUTH-06** | Đăng nhập sai mật khẩu / sai email | `email="long@fpt.edu.vn"`, `password="wrongpassword"` | HTTP `401` `{ "error": "Invalid email or password" }` | Automated (`auth.test.ts`) + UI |
@@ -35,6 +35,7 @@
 | **TC-POST-07** | Gửi ID không phải số nguyên dương | `GET /api/posts/abc` hoặc `DELETE /api/posts/-1` | HTTP `400` `{ "error": "Invalid post ID" }` | API |
 | **TC-POST-08** | Chỉnh sửa bài đăng (Edit) | Bấm **Edit** trên 1 bài → đổi `location="Phòng 306"` → bấm **Save Changes** (`PUT /api/posts/:id`) | HTTP `200`; thẻ bài cập nhật ngay `Location: Phòng 306`; **F5** vẫn giữ dữ liệu mới | Automated (`auth.test.ts`) + UI |
 | **TC-POST-09** | Xóa bài đăng (Delete – Custom Modal, không dùng `alert/confirm`) | Bấm **Delete** → hiện **Modal xác nhận** → bấm **Confirm Delete** (`DELETE /api/posts/:id`) | HTTP `204`; bài biến mất khỏi danh sách; hiện Toast xanh `"Post deleted successfully."`; `GET /api/posts/:id` trả `404`; Stats Bar tự trừ 1 | Automated (`posts.test.ts`, `e2e/posts.spec.ts`) + UI |
+| **TC-POST-10** | Phân trang 4 bài / trang & không kéo giãn card | Tạo ≥ 5 bài đăng → bấm **Next →** / số trang `2` → bấm **Smart Match** ở 1 card | Mỗi trang hiện tối đa **4 bài**; thanh phân trang hiện `← Previous · 1 · 2 · Next →`; 4 thẻ Stats vẫn đếm tổng toàn bộ bài; mở Smart Match/Comments chỉ mở rộng đúng card đó, card bên cạnh không bị kéo dài khoảng trắng | Manual UI |
 
 ---
 
@@ -104,7 +105,7 @@
 
 | Bộ Test | Lệnh chạy | File test | Số lượng |
 |---|---|---|---:|
-| Backend – Auth & Ownership (TDD) | `npm test -w server` | `server/tests/auth.test.ts` | 6 |
+| Backend – Auth & Ownership (TDD + `@fpt.edu.vn`) | `npm test -w server` | `server/tests/auth.test.ts` | 7 |
 | Backend – CRUD, Filter & Status | `npm test -w server` | `server/tests/posts.test.ts` | 8 |
 | Backend – Comments (US-05) | `npm test -w server` | `server/tests/comments.test.ts` | 4 |
 | Backend – Smart Match & Delete Comment | `npm test -w server` | `server/tests/matches.test.ts` | 4 |
@@ -112,4 +113,4 @@
 | Backend – Health & Request ID | `npm test -w server` | `server/tests/health.test.ts` | 2 |
 | Frontend – React Component Tests | `npm test -w client` | `client/src/App.test.tsx` | 3 |
 | End-to-End – Playwright (Chromium) | `npm run test:e2e` | `e2e/posts.spec.ts` | 1 |
-| **Tổng cộng** | **`npm test && npm run test:e2e`** | **8 files** | **32 tests** |
+| **Tổng cộng** | **`npm test && npm run test:e2e`** | **8 files** | **33 tests** |
