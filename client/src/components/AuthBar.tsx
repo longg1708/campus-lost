@@ -136,9 +136,6 @@ export function AuthBar({ session, onAuthChange, onNotify }: AuthBarProps) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="auth-modal-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) dismissModal();
-          }}
         >
           <div className="modal-card">
             <div className="modal-header">
