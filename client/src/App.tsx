@@ -2,14 +2,19 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import {
   createComment,
   createPost,
+  deleteComment,
   deletePost,
   fetchComments,
+  fetchMatches,
   fetchPosts,
   PostFilters,
   updatePost,
   updatePostStatus
 } from "./api";
-import { CommentItem, Post, PostInput, PostStatus, PostType } from "./types";
+import { AuthBar } from "./components/AuthBar";
+import { AuthSession, CommentItem, MatchResult, Post, PostInput, PostStatus, PostType } from "./types";
+
+const AUTH_STORAGE_KEY = "campus-lost-auth-v1";
 
 const EMPTY_FORM: PostInput = {
   title: "",
@@ -20,7 +25,19 @@ const EMPTY_FORM: PostInput = {
   contactInfo: ""
 };
 
+function loadSession(): AuthSession | null {
+  try {
+    const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AuthSession;
+    return parsed?.token && parsed?.user?.id ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
+  const [session, setSession] = useState<AuthSession | null>(() => loadSession());
   const [posts, setPosts] = useState<Post[]>([]);
   const [form, setForm] = useState<PostInput>(EMPTY_FORM);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -29,8 +46,23 @@ export default function App() {
   const [openCommentsPostId, setOpenCommentsPostId] = useState<number | null>(null);
   const [commentsByPost, setCommentsByPost] = useState<Record<number, CommentItem[]>>({});
   const [commentDraft, setCommentDraft] = useState("");
+  const [openMatchesPostId, setOpenMatchesPostId] = useState<number | null>(null);
+  const [matchesByPost, setMatchesByPost] = useState<Record<number, MatchResult[]>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  function handleAuthChange(next: AuthSession | null) {
+    setSession(next);
+    try {
+      if (next) {
+        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(next));
+      } else {
+        localStorage.removeItem(AUTH_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage errors in restricted environments
+    }
+  }
 
   const load = useCallback(async (activeFilters: PostFilters, shouldHideResolved: boolean) => {
     try {
@@ -55,13 +87,14 @@ export default function App() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    const token = session?.token ?? null;
     try {
       if (editingId !== null) {
-        const updated = await updatePost(editingId, form);
+        const updated = await updatePost(editingId, form, token);
         setPosts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
         setEditingId(null);
       } else {
-        const created = await createPost(form);
+        const created = await createPost(form, token);
         setPosts((prev) => [created, ...prev]);
       }
       setForm(EMPTY_FORM);
@@ -93,7 +126,7 @@ export default function App() {
     const nextStatus: PostStatus = post.status === "open" ? "resolved" : "open";
     setError(null);
     try {
-      const updated = await updatePostStatus(post.id, nextStatus);
+      const updated = await updatePostStatus(post.id, nextStatus, session?.token ?? null);
       setPosts((prev) => {
         if (hideResolved && updated.status === "resolved") {
           return prev.filter((p) => p.id !== updated.id);
@@ -125,7 +158,12 @@ export default function App() {
     e.preventDefault();
     setError(null);
     try {
-      const created = await createComment(postId, commentDraft);
+      const created = await createComment(
+        postId,
+        commentDraft,
+        session?.user.name,
+        session?.token ?? null
+      );
       setCommentsByPost((prev) => ({
         ...prev,
         [postId]: [...(prev[postId] ?? []), created]
@@ -136,17 +174,50 @@ export default function App() {
     }
   }
 
+  async function handleDeleteComment(postId: number, commentId: number) {
+    setError(null);
+    try {
+      await deleteComment(postId, commentId);
+      setCommentsByPost((prev) => ({
+        ...prev,
+        [postId]: (prev[postId] ?? []).filter((c) => c.id !== commentId)
+      }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete comment");
+    }
+  }
+
+  async function handleToggleMatches(postId: number) {
+    if (openMatchesPostId === postId) {
+      setOpenMatchesPostId(null);
+      return;
+    }
+    setOpenMatchesPostId(postId);
+    setError(null);
+    try {
+      const matches = await fetchMatches(postId);
+      setMatchesByPost((prev) => ({ ...prev, [postId]: matches }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to find matches");
+    }
+  }
+
   async function handleDelete(id: number) {
     if (!window.confirm("Delete this post?")) return;
     setError(null);
     try {
-      await deletePost(id);
+      await deletePost(id, session?.token ?? null);
       setPosts((prev) => prev.filter((p) => p.id !== id));
       if (editingId === id) cancelEdit();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to delete post");
     }
   }
+
+  const totalCount = posts.length;
+  const lostCount = posts.filter((p) => p.type === "lost").length;
+  const foundCount = posts.filter((p) => p.type === "found").length;
+  const resolvedCount = posts.filter((p) => p.status === "resolved").length;
 
   return (
     <div className="container">
@@ -159,9 +230,29 @@ export default function App() {
           <h1>CampusLost</h1>
           <p className="subtitle">Campus Lost &amp; Found Board</p>
         </div>
+        <AuthBar session={session} onAuthChange={handleAuthChange} />
       </header>
 
       <main id="main-content">
+        <section className="stats-grid" aria-label="Board summary statistics">
+          <div className="stat-card">
+            <span className="stat-label">Total Posts</span>
+            <strong className="stat-value">{totalCount}</strong>
+          </div>
+          <div className="stat-card stat-lost">
+            <span className="stat-label">Lost Items</span>
+            <strong className="stat-value">{lostCount}</strong>
+          </div>
+          <div className="stat-card stat-found">
+            <span className="stat-label">Found Items</span>
+            <strong className="stat-value">{foundCount}</strong>
+          </div>
+          <div className="stat-card stat-resolved">
+            <span className="stat-label">Resolved</span>
+            <strong className="stat-value">{resolvedCount}</strong>
+          </div>
+        </section>
+
         <section className="card" aria-labelledby="post-form-heading">
           <h2 id="post-form-heading">
             {editingId !== null ? `Edit Post #${editingId}` : "Create New Post"}
@@ -264,152 +355,196 @@ export default function App() {
             <h2 id="recent-posts-heading" aria-live="polite">
               Recent Posts ({posts.length})
             </h2>
-          <div className="filter-bar">
-            <input
-              type="search"
-              aria-label="Search posts"
-              placeholder="Search title, location, category..."
-              value={filters.q ?? ""}
-              onChange={(e) => setFilters((prev) => ({ ...prev, q: e.target.value }))}
-            />
-            <select
-              aria-label="Filter by type"
-              value={filters.type ?? ""}
-              onChange={(e) =>
-                setFilters((prev) => ({ ...prev, type: e.target.value as PostType | "" }))
-              }
-            >
-              <option value="">All types</option>
-              <option value="lost">Lost</option>
-              <option value="found">Found</option>
-            </select>
-            <select
-              aria-label="Filter by status"
-              disabled={hideResolved}
-              value={hideResolved ? "open" : (filters.status ?? "")}
-              onChange={(e) =>
-                setFilters((prev) => ({ ...prev, status: e.target.value as PostStatus | "" }))
-              }
-            >
-              <option value="">All statuses</option>
-              <option value="open">Open</option>
-              <option value="resolved">Resolved</option>
-            </select>
-            <label className="hide-resolved-toggle">
+            <div className="filter-bar">
               <input
-                type="checkbox"
-                checked={hideResolved}
-                onChange={(e) => setHideResolved(e.target.checked)}
+                type="search"
+                aria-label="Search posts"
+                placeholder="Search title, location, category..."
+                value={filters.q ?? ""}
+                onChange={(e) => setFilters((prev) => ({ ...prev, q: e.target.value }))}
               />
-              Hide resolved
-            </label>
-            {(filters.q || filters.type || filters.status || hideResolved) && (
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => {
-                  setFilters({ q: "", type: "", status: "" });
-                  setHideResolved(false);
-                }}
+              <select
+                aria-label="Filter by type"
+                value={filters.type ?? ""}
+                onChange={(e) =>
+                  setFilters((prev) => ({ ...prev, type: e.target.value as PostType | "" }))
+                }
               >
-                Clear
-              </button>
-            )}
+                <option value="">All types</option>
+                <option value="lost">Lost</option>
+                <option value="found">Found</option>
+              </select>
+              <select
+                aria-label="Filter by status"
+                disabled={hideResolved}
+                value={hideResolved ? "open" : (filters.status ?? "")}
+                onChange={(e) =>
+                  setFilters((prev) => ({ ...prev, status: e.target.value as PostStatus | "" }))
+                }
+              >
+                <option value="">All statuses</option>
+                <option value="open">Open</option>
+                <option value="resolved">Resolved</option>
+              </select>
+              <label className="hide-resolved-toggle">
+                <input
+                  type="checkbox"
+                  checked={hideResolved}
+                  onChange={(e) => setHideResolved(e.target.checked)}
+                />
+                Hide resolved
+              </label>
+              {(filters.q || filters.type || filters.status || hideResolved) && (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => {
+                    setFilters({ q: "", type: "", status: "" });
+                    setHideResolved(false);
+                  }}
+                >
+                  Clear
+                </button>
+              )}
+            </div>
           </div>
-        </div>
-        {loading ? (
-          <p className="muted">Loading posts...</p>
-        ) : posts.length === 0 ? (
-          <p className="muted">No posts yet. Create the first one above!</p>
-        ) : (
-          <div className="post-grid">
-            {posts.map((post) => (
-              <article
-                className={`post-card ${post.status === "resolved" ? "is-resolved" : ""}`}
-                key={post.id}
-              >
-                <div className="post-top">
-                  <div className="badge-group">
-                    <span className={`badge ${post.type}`}>{post.type.toUpperCase()}</span>
-                    <span className={`badge status-${post.status}`}>
-                      {post.status === "resolved" ? "Resolved" : "Open"}
-                    </span>
+          {loading ? (
+            <p className="muted">Loading posts...</p>
+          ) : posts.length === 0 ? (
+            <p className="muted">No posts yet. Create the first one above!</p>
+          ) : (
+            <div className="post-grid">
+              {posts.map((post) => (
+                <article
+                  className={`post-card ${post.status === "resolved" ? "is-resolved" : ""}`}
+                  key={post.id}
+                >
+                  <div className="post-top">
+                    <div className="badge-group">
+                      <span className={`badge ${post.type}`}>{post.type.toUpperCase()}</span>
+                      <span className={`badge status-${post.status}`}>
+                        {post.status === "resolved" ? "Resolved" : "Open"}
+                      </span>
+                    </div>
+                    <span className="category">{post.category}</span>
                   </div>
-                  <span className="category">{post.category}</span>
-                </div>
-                <h3>{post.title}</h3>
-                <p className="meta">
-                  <strong>Location:</strong> {post.location}
-                </p>
-                {post.description && <p className="desc">{post.description}</p>}
-                {post.contactInfo && (
+                  <h3>{post.title}</h3>
+                  {post.owner && (
+                    <p className="owner-tag">
+                      Posted by <strong>{post.owner.name}</strong>
+                    </p>
+                  )}
                   <p className="meta">
-                    <strong>Contact:</strong> {post.contactInfo}
+                    <strong>Location:</strong> {post.location}
                   </p>
-                )}
-                <div className="post-footer">
-                  <span className="date">{new Date(post.createdAt).toLocaleString()}</span>
-                  <div className="card-btns">
-                    <button
-                      type="button"
-                      aria-expanded={openCommentsPostId === post.id}
-                      onClick={() => void handleToggleComments(post.id)}
-                    >
-                      Comments
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-resolve"
-                      onClick={() => void handleToggleStatus(post)}
-                    >
-                      {post.status === "open" ? "Mark as Resolved" : "Reopen"}
-                    </button>
-                    <button type="button" onClick={() => startEdit(post)}>
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-danger"
-                      onClick={() => handleDelete(post.id)}
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
-                {openCommentsPostId === post.id && (
-                  <div className="comments-box">
-                    <ul className="comment-list">
-                      {(commentsByPost[post.id] ?? []).length === 0 ? (
-                        <li className="muted">No comments yet.</li>
-                      ) : (
-                        (commentsByPost[post.id] ?? []).map((c) => (
-                          <li key={c.id} className="comment-item">
-                            <strong>{c.authorName}:</strong> {c.content}
-                          </li>
-                        ))
+                  {post.description && <p className="desc">{post.description}</p>}
+                  {post.contactInfo && (
+                    <p className="meta">
+                      <strong>Contact:</strong> {post.contactInfo}
+                    </p>
+                  )}
+                  <div className="post-footer">
+                    <span className="date">{new Date(post.createdAt).toLocaleString()}</span>
+                    <div className="card-btns">
+                      {post.status === "open" && (
+                        <button
+                          type="button"
+                          className="btn-match"
+                          aria-expanded={openMatchesPostId === post.id}
+                          onClick={() => void handleToggleMatches(post.id)}
+                        >
+                          Smart Match
+                        </button>
                       )}
-                    </ul>
-                    <form
-                      className="comment-form"
-                      onSubmit={(e) => void handleAddComment(e, post.id)}
-                    >
-                      <input
-                        type="text"
-                        aria-label="Add a comment"
-                        placeholder="Write a comment (max 300 chars)..."
-                        value={commentDraft}
-                        onChange={(e) => setCommentDraft(e.target.value)}
-                      />
-                      <button type="submit" className="btn-primary">
-                        Post Comment
+                      <button
+                        type="button"
+                        aria-expanded={openCommentsPostId === post.id}
+                        onClick={() => void handleToggleComments(post.id)}
+                      >
+                        Comments
                       </button>
-                    </form>
+                      <button
+                        type="button"
+                        className="btn-resolve"
+                        onClick={() => void handleToggleStatus(post)}
+                      >
+                        {post.status === "open" ? "Mark as Resolved" : "Reopen"}
+                      </button>
+                      <button type="button" onClick={() => startEdit(post)}>
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-danger"
+                        onClick={() => handleDelete(post.id)}
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </div>
-                )}
-              </article>
-            ))}
-          </div>
-        )}
+                  {openMatchesPostId === post.id && (
+                    <div className="matches-box">
+                      <p className="matches-title">
+                        Smart Match Suggestions ({post.type === "lost" ? "Found" : "Lost"} items):
+                      </p>
+                      {(matchesByPost[post.id] ?? []).length === 0 ? (
+                        <p className="muted">No matching opposite-type posts found yet.</p>
+                      ) : (
+                        <ul className="match-list">
+                          {(matchesByPost[post.id] ?? []).map((m) => (
+                            <li key={m.post.id} className="match-item">
+                              <strong>{m.post.title}</strong> ({m.post.location})
+                              <div className="match-reasons">{m.reasons.join(" · ")}</div>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+                  {openCommentsPostId === post.id && (
+                    <div className="comments-box">
+                      <ul className="comment-list">
+                        {(commentsByPost[post.id] ?? []).length === 0 ? (
+                          <li className="muted">No comments yet.</li>
+                        ) : (
+                          (commentsByPost[post.id] ?? []).map((c) => (
+                            <li key={c.id} className="comment-item">
+                              <span>
+                                <strong>{c.authorName}:</strong> {c.content}
+                              </span>
+                              <button
+                                type="button"
+                                className="btn-comment-del"
+                                aria-label={`Delete comment by ${c.authorName}`}
+                                onClick={() => void handleDeleteComment(post.id, c.id)}
+                              >
+                                ×
+                              </button>
+                            </li>
+                          ))
+                        )}
+                      </ul>
+                      <form
+                        className="comment-form"
+                        onSubmit={(e) => void handleAddComment(e, post.id)}
+                      >
+                        <input
+                          type="text"
+                          aria-label="Add a comment"
+                          placeholder="Write a comment (max 300 chars)..."
+                          value={commentDraft}
+                          onChange={(e) => setCommentDraft(e.target.value)}
+                        />
+                        <button type="submit" className="btn-primary">
+                          Post Comment
+                        </button>
+                      </form>
+                    </div>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
         </section>
       </main>
     </div>

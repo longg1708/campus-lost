@@ -16,9 +16,9 @@
 **CampusLost** is a structured, mobile-friendly campus lost-and-found web application implementing all 5 Must user stories from [docs/PRD.md](PRD.md):
 - **US-01 (CRUD Posts):** Create, view, edit, and delete lost/found posts with Zod validation (`400 { "error": "..." }`).
 - **US-02 (Search & Filter):** Filter by type (`Lost`/`Found`), status (`Open`/`Resolved`), and case-insensitive English + Vietnamese keyword search.
-- **US-03 (Student Auth & Ownership):** Register/login with bcrypt-hashed passwords and JWT tokens; server enforces `403 Forbidden` if another user attempts to edit, resolve, or delete someone else's post.
-- **US-04 (Mark as Resolved):** One-click status toggle (`Open` ↔ `Resolved`) plus a *Hide resolved* filter.
-- **US-05 (Comments):** Expandable per-post comment thread (1–300 chars) to coordinate item pickup.
+- **US-03 (Student Auth & Ownership):** Register/Sign In/Logout bar directly in the UI with bcrypt-hashed passwords and JWT tokens; server enforces `403 Forbidden` if another user attempts to edit, resolve, or delete someone else's post.
+- **US-04 (Mark as Resolved):** One-click status toggle (`Open` ↔ `Resolved`) plus a *Hide resolved* filter and live **Summary Stats Bar** (Total, Lost, Found, Resolved).
+- **US-05 (Comments & Smart Match):** Expandable per-post comment thread (create & delete, 1–300 chars) and **Smart Match Lost ↔ Found** (`GET /api/posts/:id/matches`) automatically suggesting opposite-type items by category and keyword overlap.
 
 *(Screenshots of the live production UI on desktop and 375 px mobile are included in our Demo Day deck and `Lab_06`/`Lab_09` submission folders.)*
 
@@ -48,7 +48,7 @@ flowchart LR
 
 ## 5. Quality
 - **Testing & CI ([.github/workflows/ci.yml](../.github/workflows/ci.yml)):**
-  - **27 unit & API tests** passing (`server`: 6 auth + 8 posts + 4 comments + 4 security + 2 health; `client`: 3 React Testing Library tests) + **1 Playwright E2E test** (`e2e/posts.spec.ts`) using role-based locators.
+  - **31 unit & API tests** passing (`server`: 6 auth + 8 posts + 4 comments + 4 security + 2 health + 4 smart-match/delete-comment; `client`: 3 React Testing Library tests) + **1 Playwright E2E test** (`e2e/posts.spec.ts`) using role-based locators.
   - Required `test` status check enforced on `main` branch protection.
   - US-03 built strictly **test-first (TDD)** with `test: US-03 acceptance tests (failing)` committed before implementation.
 - **Security ([docs/security-report.md](security-report.md)):**
@@ -73,4 +73,4 @@ flowchart LR
 
 ## 8. Lessons Learned & Next Steps
 - **What we would do differently:** Set up Vitest + Supertest and strict `CORS_ORIGIN` / env validation from Session 2 instead of retrofitting them in Sessions 4 and 7; pin GitHub Actions to commit SHAs from day one.
-- **Next steps & EXE101 potential:** Add campus email verification (`@fpt.edu.vn`), photo upload via Cloudflare R2/Supabase Storage, full login UI screen connected to `/api/auth`, and auto-archiving of resolved posts after 30 days — making CampusLost ready to pilot for FPT University Da Nang students in EXE101.
+- **Next steps & EXE101 potential (future roadmap beyond v1.0):** Add photo upload via Cloudflare R2/Supabase Storage, email notifications when a Smart Match appears, and auto-archiving of resolved posts after 30 days — making CampusLost ready to pilot for FPT University Da Nang students in EXE101.

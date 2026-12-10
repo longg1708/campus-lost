@@ -14,18 +14,23 @@
 - **Evidence:** Team members wasted 15–30 min scrolling group chats and still missed notices.
 
 ### Slide 2 – Solution (0:45 – 1:15 | Presenter: Tống Viết Huy)
-- **One-sentence value prop:** A fast, structured, mobile-friendly campus board to post, search, comment on, and resolve lost-and-found items in seconds.
-- **Core features (all 5 Must stories done):** CRUD posts, English + Vietnamese search & filter, student auth + ownership protection, *Mark as Resolved* + *Hide resolved*, and per-post comments.
+- **One-sentence value prop:** A fast, structured, mobile-friendly campus board to post, search, smart-match, comment on, and resolve lost-and-found items in seconds.
+- **Core features (100% live on the web UI):**
+  - Live **Summary Stats Bar** (Total, Lost, Found, Resolved).
+  - **Student Register / Sign In / Logout** (`bcrypt` + JWT) with server-enforced `403` ownership protection.
+  - Full **CRUD Posts**, English + Vietnamese **Search & Filter**, *Mark as Resolved* + *Hide resolved*.
+  - **Smart Match Lost ↔ Found** (`GET /api/posts/:id/matches`) suggesting opposite-type items by category & keywords.
+  - Per-post **Comments** (add & delete) to coordinate pickup.
 - *(Visual: Screenshot of live `https://campus-lost-five.vercel.app` on desktop + 375 px mobile)*
 
 ### Slide 3 – Live Demo (1:15 – 3:30 | Driver: Nguyễn Lê Tiểu Long)
 - **URL:** `https://campus-lost-five.vercel.app` *(open 10 minutes before demo so Render wakes up!)*
-- **Live flow:**
-  1. Show validation: submit empty title → `400` error `"Title is required"`.
-  2. Create a post (`"Thẻ sinh viên DE191106"`, Lost, Thư viện tầng 2) → reload (F5) → persists in Neon PostgreSQL.
-  3. Search `"thư viện"` (Vietnamese case-insensitive) & filter by `Lost`.
-  4. Add a comment under the post → click **Mark as Resolved** → toggle **Hide resolved**.
-  5. Show `https://campus-lost-api-wbe3.onrender.com/health` → `{"status":"ok","db":"ok"}`.
+- **Live flow (every step works directly on the UI):**
+  1. Click **Register** → sign up as User A → create a *Lost* post (`"Thẻ sinh viên DE191106"`, `ID Card`, `Thư viện tầng 2`) → stats bar updates live; F5 reload confirms Neon PostgreSQL persistence.
+  2. Click **Smart Match** on the Lost post → shows matching open *Found* posts with match reasons (`Same category`, `Matching keywords`).
+  3. Add a **Comment** under the post (shows signed-in author name) and delete a test comment.
+  4. Click **Logout** → **Register** as User B → try clicking **Delete** on User A's post → server returns **`403 Forbidden: you do not own this post`** in the UI alert!
+  5. Log back in as User A → click **Mark as Resolved** → toggle **Hide resolved** → show `https://campus-lost-api-wbe3.onrender.com/health` (`{"status":"ok","db":"ok"}`).
 - *(Backup: 2-minute screen recording ready in case Wi-Fi fails.)*
 
 ### Slide 4 – Architecture (3:30 – 4:15 | Presenter: Trần Hồng Quân)
@@ -39,15 +44,15 @@
 - **What went wrong & how we caught it:** SQLite `LIKE` failed Vietnamese case-insensitive search (`"Thẻ"` vs `"thẻ"`); AI review produced 2 out-of-scope false positives (Redis); agent's 1st guess on Bug 5 missed `Object.assign(DEFAULT_TASK, ...)` mutation.
 
 ### Slide 6 – Quality: Tests, Security & Ops (5:15 – 6:15 | Presenters: Lê Văn Minh Nhật & Nguyễn Hoàng Quân)
-- **Testing & CI:** **27 unit/API tests + 1 Playwright E2E** passing; required `test` CI check on `main`.
+- **Testing & CI:** **31 unit/API tests + 1 Playwright E2E** passing; required `test` CI check on `main`.
 - **Security (Lab 07):** 5 root-cause fixes (removed hardcoded JWT fallback, restricted CORS + security headers + 100 KB cap, 401 on tampered token, 400 on bad JSON, pinned GitHub Actions to 40-char SHAs → **Semgrep 0 findings**).
 - **Accessibility & Ops:** Design tokens (`tokens.css`), 375 px responsive, WCAG AA contrast, `/health` DB check, JSON logs (`level: 50`), 11-min Incident Drill postmortem.
 
 ### Slide 7 – Team & Contributions (6:15 – 6:40 | Presenter: Nguyễn Hoàng Quân)
-- Table of all 5 members, rotated roles (Sessions 1–6 → Sessions 7–10), and key PRs authored/reviewed (PR #1–#11).
+- Table of all 5 members, rotated roles (Sessions 1–6 → Sessions 7–10), and key PRs authored/reviewed (PR #1–#12).
 
-### Slide 8 – Next Steps & EXE101 Potential (6:40 – 7:00 | Presenter: Tống Viết Huy)
-- `@fpt.edu.vn` email verification, photo upload (Cloudflare R2), full login UI screen, 30-day auto-archive.
+### Slide 8 – Future Roadmap (Post-Course / EXE101) (6:40 – 7:00 | Presenter: Tống Viết Huy)
+- *(Future enhancements NOT in v1.0, planned if continued into EXE101):* photo upload to Cloudflare R2/Supabase Storage, email notification when a Smart Match appears, and 30-day auto-archive of resolved posts.
 - Ready to pilot for FPT University Da Nang students as an EXE101 campus utility product.
 
 ---

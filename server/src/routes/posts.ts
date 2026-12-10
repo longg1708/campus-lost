@@ -29,8 +29,22 @@ const createCommentSchema = z.object({
     .trim()
     .min(1, "Comment cannot be empty")
     .max(300, "Comment must be at most 300 characters"),
-  authorName: z.string().trim().max(60).optional().default("Student")
+  authorName: z.string().trim().max(60).optional()
 });
+
+const OWNER_INCLUDE = {
+  owner: { select: { id: true, name: true } }
+} as const;
+
+function tokenize(text: string): Set<string> {
+  return new Set(
+    text
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s]+/gu, " ")
+      .split(/\s+/)
+      .filter((w) => w.length >= 2)
+  );
+}
 
 const listPostsQuerySchema = z.object({
   type: z.enum(["lost", "found"]).optional(),
@@ -64,6 +78,7 @@ postsRouter.get("/", async (req, res, next) => {
         ...(type ? { type } : {}),
         ...(status ? { status } : {})
       },
+      include: OWNER_INCLUDE,
       orderBy: { createdAt: "desc" }
     });
 
@@ -117,7 +132,8 @@ postsRouter.post("/", async (req: AuthRequest, res, next) => {
       data: {
         ...parsed.data,
         ownerId: req.user?.id ?? null
-      }
+      },
+      include: OWNER_INCLUDE
     });
     res.status(201).json(created);
   } catch (err) {
@@ -149,7 +165,8 @@ postsRouter.put("/:id", async (req: AuthRequest, res, next) => {
     }
     const updated = await prisma.post.update({
       where: { id },
-      data: parsed.data
+      data: parsed.data,
+      include: OWNER_INCLUDE
     });
     res.json(updated);
   } catch (err) {
@@ -181,7 +198,8 @@ postsRouter.patch("/:id/status", async (req: AuthRequest, res, next) => {
     }
     const updated = await prisma.post.update({
       where: { id },
-      data: { status: parsed.data.status }
+      data: { status: parsed.data.status },
+      include: OWNER_INCLUDE
     });
     res.json(updated);
   } catch (err) {
@@ -261,6 +279,80 @@ postsRouter.post("/:id/comments", async (req: AuthRequest, res, next) => {
       }
     });
     res.status(201).json(comment);
+  } catch (err) {
+    next(err);
+  }
+});
+
+postsRouter.delete("/:id/comments/:commentId", async (req, res, next) => {
+  try {
+    const postId = parseId(req.params.id);
+    const commentId = parseId(req.params.commentId);
+    if (!postId || !commentId) {
+      res.status(400).json({ error: "Invalid ID" });
+      return;
+    }
+    const comment = await prisma.comment.findFirst({
+      where: { id: commentId, postId }
+    });
+    if (!comment) {
+      res.status(404).json({ error: "Comment not found" });
+      return;
+    }
+    await prisma.comment.delete({ where: { id: commentId } });
+    res.status(204).send();
+  } catch (err) {
+    next(err);
+  }
+});
+
+postsRouter.get("/:id/matches", async (req, res, next) => {
+  try {
+    const id = parseId(req.params.id);
+    if (!id) {
+      res.status(400).json({ error: "Invalid post ID" });
+      return;
+    }
+    const source = await prisma.post.findUnique({ where: { id } });
+    if (!source) {
+      res.status(404).json({ error: "Post not found" });
+      return;
+    }
+
+    const oppositeType = source.type === "lost" ? "found" : "lost";
+    const candidates = await prisma.post.findMany({
+      where: { type: oppositeType, status: "open" },
+      include: OWNER_INCLUDE,
+      orderBy: { createdAt: "desc" }
+    });
+
+    const sourceTokens = tokenize(`${source.title} ${source.location} ${source.description}`);
+    const sourceCat = source.category.trim().toLowerCase();
+
+    const matches = candidates
+      .map((cand) => {
+        let score = 0;
+        const reasons: string[] = [];
+
+        if (cand.category.trim().toLowerCase() === sourceCat) {
+          score += 3;
+          reasons.push(`Same category: ${cand.category}`);
+        }
+
+        const candTokens = tokenize(`${cand.title} ${cand.location} ${cand.description}`);
+        const shared = [...sourceTokens].filter((w) => candTokens.has(w));
+        if (shared.length > 0) {
+          score += Math.min(shared.length, 4) * 2;
+          reasons.push(`Matching keywords: ${shared.slice(0, 3).join(", ")}`);
+        }
+
+        return { post: cand, score, reasons };
+      })
+      .filter((item) => item.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3);
+
+    res.json(matches);
   } catch (err) {
     next(err);
   }
