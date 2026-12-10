@@ -16,7 +16,7 @@ test("student can create, resolve, and delete a lost item post", async ({ page }
   await card.getByRole("button", { name: "Mark as Resolved" }).click();
   await expect(card.getByText("Resolved", { exact: true })).toBeVisible();
 
-  page.once("dialog", (dialog) => dialog.accept());
   await card.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "Confirm Delete" }).click();
   await expect(card).toHaveCount(0);
 });

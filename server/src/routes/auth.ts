@@ -6,14 +6,21 @@ import { prisma } from "../prisma";
 
 export const authRouter = Router();
 
+const fptEmailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .email("Invalid email address")
+  .refine((val) => val.endsWith("@fpt.edu.vn"), "Email must be an @fpt.edu.vn address");
+
 const registerSchema = z.object({
-  email: z.string().trim().toLowerCase().email("Invalid email address"),
+  email: fptEmailSchema,
   password: z.string().min(8, "Password must be at least 8 characters"),
   name: z.string().trim().min(1, "Name is required").max(80)
 });
 
 const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().email("Invalid email address"),
+  email: fptEmailSchema,
   password: z.string().min(1, "Password is required")
 });
 
