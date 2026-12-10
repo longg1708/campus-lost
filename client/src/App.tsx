@@ -15,6 +15,7 @@ import { AuthBar } from "./components/AuthBar";
 import { AuthSession, CommentItem, MatchResult, Post, PostInput, PostStatus, PostType } from "./types";
 
 const AUTH_STORAGE_KEY = "campus-lost-auth-v1";
+const PAGE_SIZE = 4;
 
 const EMPTY_FORM: PostInput = {
   title: "",
@@ -49,6 +50,7 @@ export default function App() {
   const [pendingDeletePost, setPendingDeletePost] = useState<Post | null>(null);
   const [filters, setFilters] = useState<PostFilters>({ q: "", type: "", status: "" });
   const [hideResolved, setHideResolved] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
   const [openCommentsPostId, setOpenCommentsPostId] = useState<number | null>(null);
   const [commentsByPost, setCommentsByPost] = useState<Record<number, CommentItem[]>>({});
   const [commentDraft, setCommentDraft] = useState("");
@@ -121,6 +123,7 @@ export default function App() {
   );
 
   useEffect(() => {
+    setCurrentPage(1);
     void load(filters, hideResolved);
   }, [filters, hideResolved, load]);
 
@@ -136,6 +139,7 @@ export default function App() {
       } else {
         const created = await createPost(form, token);
         setPosts((prev) => [created, ...prev]);
+        setCurrentPage(1);
         notify("success", "Post created successfully.");
       }
       setForm(EMPTY_FORM);
@@ -277,6 +281,10 @@ export default function App() {
   const lostCount = posts.filter((p) => p.type === "lost").length;
   const foundCount = posts.filter((p) => p.type === "found").length;
   const resolvedCount = posts.filter((p) => p.status === "resolved").length;
+
+  const totalPages = Math.max(1, Math.ceil(posts.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedPosts = posts.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   return (
     <div className="page-shell">
@@ -488,8 +496,9 @@ export default function App() {
                 <p className="muted">No posts yet. Create the first one above!</p>
               </div>
             ) : (
+              <>
               <div className="post-grid">
-                {posts.map((post) => (
+                {paginatedPosts.map((post) => (
                   <article
                     className={`post-card post-type-${post.type} ${
                       post.status === "resolved" ? "is-resolved" : ""
@@ -629,6 +638,40 @@ export default function App() {
                   </article>
                 ))}
               </div>
+              {totalPages > 1 && (
+                <nav className="pagination" aria-label="Posts pagination">
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    disabled={safePage <= 1}
+                    onClick={() => setCurrentPage(safePage - 1)}
+                  >
+                    ← Previous
+                  </button>
+                  <div className="pagination-pages">
+                    {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
+                      <button
+                        key={pageNum}
+                        type="button"
+                        aria-current={pageNum === safePage ? "page" : undefined}
+                        className={pageNum === safePage ? "btn-primary" : "btn-secondary"}
+                        onClick={() => setCurrentPage(pageNum)}
+                      >
+                        {pageNum}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    disabled={safePage >= totalPages}
+                    onClick={() => setCurrentPage(safePage + 1)}
+                  >
+                    Next →
+                  </button>
+                </nav>
+              )}
+              </>
             )}
           </section>
         </div>
